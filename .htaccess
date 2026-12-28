@@ -1,0 +1,32 @@
+Options -Indexes
+DirectoryIndex index.php
+RewriteEngine On
+
+# Force HTTPS (remove these 2 lines only if SSL is not yet active)
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Block sensitive files
+<FilesMatch "^(config\.php|install\.lock|router\.php|\.gitignore|\.gitattributes|\.editorconfig|\.cpanel\.yml|.*\.sql|.*\.md)$">
+  Require all denied
+</FilesMatch>
+RewriteRule ^private/ - [F,L]
+RewriteRule ^(scripts|\.git|\.github)/ - [F,L]
+RewriteRule ^config\.php$ - [F,L]
+
+# Admin direct URL only
+RewriteRule ^admin/?$ admin.php [QSA,L]
+
+RewriteRule ^sitemap\.xml$ index.php [QSA,L]
+
+# Clean URLs
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php [QSA,L]
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+php_flag display_errors Off

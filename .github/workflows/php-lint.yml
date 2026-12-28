@@ -1,0 +1,23 @@
+name: PHP lint
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: Check PHP syntax
+        run: |
+          find . -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Make sure secrets are not committed
+        run: |
+          test ! -f config.php
+          test ! -f install.lock
+          test ! -f .env
+          echo "No config.php / install.lock / .env in repo. Good."

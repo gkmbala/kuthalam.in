@@ -1,0 +1,5 @@
+Options -Indexes
+<FilesMatch "\.(php|phtml|php\d|cgi|pl|asp|aspx|shtml|htaccess)$">
+  Require all denied
+</FilesMatch>
+php_flag engine off

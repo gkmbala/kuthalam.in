@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /install.php
+Disallow: /private/
+Disallow: /cron/
+Sitemap: https://kuthalam.in/sitemap.xml

@@ -1,0 +1,11 @@
+---
+# cPanel Git Version Control deployment — OPTIONAL.
+# BEFORE first use: replace YOUR_CPANEL_USER with your real cPanel username.
+# This copies code files only. It never overwrites config.php, install.lock,
+# uploads photos, or install.php (install.php is first-install manual upload only).
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/YOUR_CPANEL_USER/public_html/
+    - /bin/rsync -av --exclude='.git/' --exclude='.github/' --exclude='scripts/' --exclude='config.php' --exclude='install.lock' --exclude='install.php' --exclude='uploads/*' --exclude='*.md' --exclude='.gitignore' --exclude='.gitattributes' --exclude='.editorconfig' --exclude='.cpanel.yml' ./ $DEPLOYPATH
+    - /bin/cp -f uploads/.htaccess $DEPLOYPATH/uploads/.htaccess
+    - /bin/cp -f uploads/index.html $DEPLOYPATH/uploads/index.html
