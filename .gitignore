@@ -1,0 +1,38 @@
+# Kuthalam.in — never commit secrets or server-only files
+# config.php has database password. install.lock is server state.
+config.php
+install.lock
+.env
+.env.*
+
+# Uploaded live pictures stay on server / local only.
+# Keep only the folder guards in git.
+uploads/*
+!uploads/.gitkeep
+!uploads/.htaccess
+!uploads/index.html
+
+# Backups, logs, database dumps.
+# NOTE: private/seed.sql IS committed on purpose (installer needs it, no secrets in it).
+*.sql
+!private/seed.sql
+*.sql.gz
+*.zip
+*.tar
+*.tar.gz
+private/backups/
+private/*.log
+*.log
+
+# Dependencies / build folders (not used now, safe to ignore)
+vendor/
+node_modules/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
