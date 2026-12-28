@@ -1,0 +1,1008 @@
+diff --git a/.gitignore b/.gitignore
+index 01c808b..c62cb79 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -16,6 +16,7 @@ uploads/*
+ # NOTE: private/seed.sql IS committed on purpose (installer needs it, no secrets in it).
+ *.sql
+ !private/seed.sql
++!private/migration-news-feed.sql
+ *.sql.gz
+ *.zip
+ *.tar
+diff --git a/GITHUB-WSL-README.md b/GITHUB-WSL-README.md
+index b882861..e5163ad 100644
+--- a/GITHUB-WSL-README.md
++++ b/GITHUB-WSL-README.md
+@@ -281,3 +281,24 @@ git checkout main -- index.php
+ - Admin URL only: https://kuthalam.in/admin — no public admin menu.
+ - Before server update: files backup + database backup.
+ - Test in WSL first, push to GitHub second, deploy to server last.
++
++
++## Free Tamil daily news feed (செய்திகள்)
++
++Daily Tamil headlines are fetched free from Google News Tamil search feeds
++(குத்தாலம், மயிலாடுதுறை, தஞ்சாவூர், நாகப்பட்டினம், திருவாரூர், காரைக்கால், தமிழ்நாடு)
++plus verified Tamil publisher RSS (Oneindia Tamil, ABP Nadu).
++Only headline, source, time and link are stored — full stories stay at the source.
++
++- News page: `/news` with tabs குத்தாலம் / அருகில் மாவட்டங்கள் / தமிழ்நாடு / Local Admin News.
++- Homepage shows a Daily News section (Kuthalam + nearby).
++- Admin → **📰 News Feed**: add/edit/enable/disable sources, Refresh Now,
++  hide/delete headlines, headlines-per-page and homepage count.
++- Existing installs: run `private/migration-news-feed.sql` once in phpMyAdmin
++  (safe to run again). Fresh installs get the tables from the installer seed.
++- Hourly cron (cPanel → Cron Jobs), either the combined refresh:
++  `0 * * * * /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/refresh.php >/dev/null 2>&1`
++  or news only:
++  `5 * * * * /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/news-refresh.php >/dev/null 2>&1`
++- WSL test: `php cron/news-refresh.php` then open `http://localhost:8080/news`.
++- Headlines older than 90 days are pruned automatically (Kuthalam headlines are sparse).
+diff --git a/INSTALL-README.md b/INSTALL-README.md
+index 938d008..10e66a8 100644
+--- a/INSTALL-README.md
++++ b/INSTALL-README.md
+@@ -239,3 +239,24 @@ and `.env` from going to GitHub. `private/seed.sql` is committed on purpose
+ (installer needs it, no secrets). Never overwrite `config.php`,
+ `install.lock` or `uploads/` photos on the live server, and never re-upload
+ `install.php` after first install.
++
++
++## Free Tamil daily news feed (செய்திகள்)
++
++Daily Tamil headlines are fetched free from Google News Tamil search feeds
++(குத்தாலம், மயிலாடுதுறை, தஞ்சாவூர், நாகப்பட்டினம், திருவாரூர், காரைக்கால், தமிழ்நாடு)
++plus verified Tamil publisher RSS (Oneindia Tamil, ABP Nadu).
++Only headline, source, time and link are stored — full stories stay at the source.
++
++- News page: `/news` with tabs குத்தாலம் / அருகில் மாவட்டங்கள் / தமிழ்நாடு / Local Admin News.
++- Homepage shows a Daily News section (Kuthalam + nearby).
++- Admin → **📰 News Feed**: add/edit/enable/disable sources, Refresh Now,
++  hide/delete headlines, headlines-per-page and homepage count.
++- Existing installs: run `private/migration-news-feed.sql` once in phpMyAdmin
++  (safe to run again). Fresh installs get the tables from the installer seed.
++- Hourly cron (cPanel → Cron Jobs), either the combined refresh:
++  `0 * * * * /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/refresh.php >/dev/null 2>&1`
++  or news only:
++  `5 * * * * /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/news-refresh.php >/dev/null 2>&1`
++- WSL test: `php cron/news-refresh.php` then open `http://localhost:8080/news`.
++- Headlines older than 90 days are pruned automatically (Kuthalam headlines are sparse).
+diff --git a/PATCH-README.md b/PATCH-README.md
+new file mode 100644
+index 0000000..20bc7f2
+--- /dev/null
++++ b/PATCH-README.md
+@@ -0,0 +1,209 @@
++# Kuthalam.in — Free Tamil News Feed Patch
++
++## செய்தி பேட்ச் — என்ன புதிது? / What is new?
++
++Free daily Tamil news headlines on Kuthalam.in, fetched automatically:
++
++- **குத்தாலம்** (Kuthalam) — Google News Tamil search feed
++- **அருகில் மாவட்டங்கள்** (Nearby districts) — மயிலாடுதுறை, தஞ்சாவூர்,
++  நாகப்பட்டினம், திருவாரூர், காரைக்கால்
++- **தமிழ்நாடு** (Tamil Nadu) — Google News + Oneindia Tamil + ABP Nadu RSS
++- **Local Admin News** — your existing CMS news, unchanged
++
++News page `/news` has these 4 tabs. Homepage gets a Daily News section.
++Admin → **📰 News Feed** manages sources, Refresh Now, hide/delete headlines.
++Only headline + source + time + link are stored. Full story opens at the source.
++No full article copying. Headlines older than 90 days are removed automatically
++(Kuthalam headlines are few, so 90 days keeps the Kuthalam tab useful).
++
++All 9 seeded feeds were tested live on 28 Dec 2026 and returned real Tamil headlines.
++
++---
++
++## Files in this patch (only changed/new files)
++
++```
++.gitignore                        (allow private/migration-news-feed.sql in git)
++GITHUB-WSL-README.md
++INSTALL-README.md
++PATCH-README.md                   (this file)
++admin.php                         (Admin → News Feed tab)
++cron/news-refresh.php             (NEW: hourly news cron)
++cron/refresh.php                  (combined cron also refreshes news)
++index.php                         (/news tabs + homepage Daily News)
++lib.php                           (news display helpers)
++private/migration-news-feed.sql   (NEW: run once on existing installs)
++private/news-fetch.php            (NEW: feed fetcher, SSRF-safe)
++private/seed.sql                  (fresh installs include news tables)
++kuthalam-news-feed.patch          (unified diff, for reference / git apply)
++```
++
++Never overwrite on the server: `config.php`, `install.lock`, `uploads/` photos,
++your database. Do **not** re-upload `install.php` (it is not in this patch).
++
++---
++
++## Step 0 — Backup first (முதலில் பேக்கப்)
++
++1. cPanel → Backup / File Manager: download a copy of `public_html`.
++2. phpMyAdmin → your Kuthalam database → Export → save the SQL file.
++3. In WSL, commit your current code before applying the patch:
++
++```bash
++cd ~/projects/kuthalam.in
++git status
++git add .
++git commit -m "Backup before news feed patch"
++git tag before-news-feed
++```
++
++## Step 1 — Apply patch in WSL
++
++```bash
++cd ~/projects/kuthalam.in
++unzip -o ~/Downloads/kuthalam-news-feed-patch.zip
++git status
++```
++
++`git status` must show only the patch files above. It must **not** show
++`config.php`, `install.lock` or `uploads/` photos.
++
++Alternative (git apply): `git apply kuthalam-news-feed.patch` — use either
++unzip **or** git apply, not both.
++
++## Step 2 — Run the migration in WSL (local database)
++
++The news tables must be created once. The migration is safe to run again.
++
++MySQL CLI (use your local WSL database name/user):
++
++```bash
++mysql -u kuthalam_user -p kuthalam < private/migration-news-feed.sql
++```
++
++Or phpMyAdmin: select your database → SQL tab → paste the file → Go.
++
++## Step 3 — Test in WSL
++
++```bash
++php -l index.php && php -l admin.php && php -l lib.php
++php -l cron/news-refresh.php && php -l private/news-fetch.php
++php cron/news-refresh.php
++php -S localhost:8080 router.php
++```
++
++Expected: `News refresh finished. Headlines saved/updated: ...` with OK lines
++per source. Then open:
++
++- http://localhost:8080/news — குத்தாலம் tab
++- http://localhost:8080/news?area=nearby — nearby districts
++- http://localhost:8080/news?area=tamilnadu — Tamil Nadu
++- http://localhost:8080/ — Daily News section on homepage
++- http://localhost:8080/admin → 📰 News Feed → Refresh News Now
++
++Note: Kuthalam headlines are genuinely few (only a handful in 90 days).
++That is real — nearby districts and Tamil Nadu update daily.
++
++## Step 4 — Commit and push to GitHub
++
++```bash
++cd ~/projects/kuthalam.in
++git add .gitignore GITHUB-WSL-README.md INSTALL-README.md PATCH-README.md \
++  admin.php cron/news-refresh.php cron/refresh.php index.php lib.php \
++  private/migration-news-feed.sql private/news-fetch.php private/seed.sql
++git status
++git commit -m "Add free Tamil daily news feed (Kuthalam, nearby districts, Tamil Nadu)"
++git push
++git tag v1.1.0-news-feed
++git push origin v1.1.0-news-feed
++```
++
++Keep the GitHub repository **private**.
++
++## Step 5 — Upload changed files to cPanel server
++
++Upload **only** these files to `public_html` (same folder paths),
++using cPanel File Manager or your usual manual method:
++
++```
++.gitignore  GITHUB-WSL-README.md  INSTALL-README.md  PATCH-README.md
++admin.php  index.php  lib.php
++cron/news-refresh.php  cron/refresh.php
++private/migration-news-feed.sql  private/news-fetch.php  private/seed.sql
++```
++
++Do not touch server `config.php`, `install.lock`, `uploads/` or the database yet.
++
++## Step 6 — Run migration on the server database
++
++cPanel → phpMyAdmin → select your Kuthalam database → **SQL** tab →
++paste the contents of `private/migration-news-feed.sql` → **Go**.
++
++Safe to run more than once. It creates `news_sources` + `news_feed_items`
++and seeds the 9 verified feeds. It does not delete existing content.
++
++## Step 7 — First refresh + hourly cron
++
++Admin → **📰 News Feed** → **🔄 Refresh News Now**. Check headline counts.
++
++Then cPanel → **Cron Jobs** → add hourly (choose ONE):
++
++Combined refresh (weather + gold + news), if not already set:
++
++```
++0 * * * * /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/refresh.php >/dev/null 2>&1
++```
++
++Or news only:
++
++```
++5 * * * * /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/news-refresh.php >/dev/null 2>&1
++```
++
++Replace `YOUR_CPANEL_USER` with your cPanel username. If your existing hourly
++`cron/refresh.php` job already runs, news refresh is included automatically —
++no second cron needed.
++
++## Step 8 — Test live checklist
++
++- [ ] https://kuthalam.in/news shows குத்தாலம் headlines with source + time
++- [ ] Nearby districts and Tamil Nadu tabs show today's headlines
++- [ ] Homepage Daily News section shows latest headlines
++- [ ] "Read at source" opens the publisher website in a new tab
++- [ ] Admin → News Feed shows sources, counts, last refresh time
++- [ ] Tamil default, English switch works on /news
++- [ ] After 1 hour, cron updated the last-refresh time
++
++## Rollback (திரும்பச் செல்ல)
++
++Code rollback in WSL:
++
++```bash
++cd ~/projects/kuthalam.in
++git checkout before-news-feed -- .
++git commit -m "Rollback news feed patch"
++git push
++```
++
++Then re-upload the rolled-back files to the server (same file list as Step 5).
++The news tables can stay in the database harmlessly, or drop them in phpMyAdmin:
++
++```sql
++DROP TABLE IF EXISTS news_feed_items;
++DROP TABLE IF EXISTS news_sources;
++```
++
++Remove the news cron line in cPanel if you added a separate one.
++Restore the Step 0 backup only if something else broke.
++
++## Managing sources later
++
++Admin → 📰 News Feed → Add news source. Any public RSS feed URL works.
++Examples to add a new keyword feed (Google News Tamil search):
++
++```
++https://news.google.com/rss/search?q=YOUR_TAMIL_KEYWORD&hl=ta&gl=IN&ceid=IN:ta
++```
++
++URL-encode the Tamil keyword, or copy an existing source URL and change the
++`q=` part. Private/local URLs are blocked for security.
+diff --git a/admin.php b/admin.php
+index 9321ab5..fa89797 100644
+--- a/admin.php
++++ b/admin.php
+@@ -160,6 +160,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+         } elseif ($form === 'enquiry_delete') {
+             db()->prepare('DELETE FROM enquiries WHERE id=?')->execute([(int)$_POST['id']]);
+             $msg = 'Enquiry deleted.';
++        } elseif (strpos($form, 'news_') === 0) {
++            require_once __DIR__ . '/private/news-fetch.php';
++            if (!news_tables_exist()) throw new RuntimeException('News tables not found. Run private/migration-news-feed.sql first (see PATCH-README).');
++            if ($form === 'news_source_save') {
++                $id = (int)($_POST['id'] ?? 0);
++                $name = trim((string)($_POST['name'] ?? ''));
++                $url = trim((string)($_POST['url'] ?? ''));
++                $area = trim((string)($_POST['area'] ?? 'tamilnadu'));
++                if (!isset(news_areas()[$area])) throw new RuntimeException('Choose a valid area.');
++                if ($name === '') throw new RuntimeException('Source name is required.');
++                [$urlOk, $urlErr] = news_validate_feed_url($url);
++                if (!$urlOk) throw new RuntimeException($urlErr);
++                $enabled = isset($_POST['enabled']) ? 1 : 0;
++                $sort = (int)($_POST['sort_order'] ?? 0);
++                if ($id > 0) {
++                    db()->prepare('UPDATE news_sources SET name=?,url=?,area=?,enabled=?,sort_order=? WHERE id=?')
++                        ->execute([$name,$url,$area,$enabled,$sort,$id]);
++                    audit('news_source_update', (string)$id);
++                } else {
++                    db()->prepare('INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES (?,?,?,?,?,?)')
++                        ->execute([$name,$url,$area,'ta',$enabled,$sort]);
++                    audit('news_source_create', $name);
++                }
++                $msg = 'News source saved.';
++            } elseif ($form === 'news_source_delete') {
++                db()->prepare('DELETE FROM news_sources WHERE id=?')->execute([(int)$_POST['id']]);
++                audit('news_source_delete', (string)$_POST['id']);
++                $msg = 'News source deleted.';
++            } elseif ($form === 'news_source_toggle') {
++                db()->prepare('UPDATE news_sources SET enabled=1-enabled WHERE id=?')->execute([(int)$_POST['id']]);
++                $msg = 'News source updated.';
++            } elseif ($form === 'news_refresh_now') {
++                [$total, $lines] = news_refresh_all();
++                audit('news_refresh_now', $total . ' headlines');
++                $msg = 'News refreshed: ' . $total . ' headlines saved/updated. ' . implode(' | ', $lines);
++            } elseif ($form === 'news_item_hide') {
++                db()->prepare('UPDATE news_feed_items SET visible=1-visible WHERE id=?')->execute([(int)$_POST['id']]);
++                $msg = 'Headline visibility updated.';
++            } elseif ($form === 'news_item_delete') {
++                db()->prepare('DELETE FROM news_feed_items WHERE id=?')->execute([(int)$_POST['id']]);
++                $msg = 'Headline deleted.';
++            } elseif ($form === 'news_settings_save') {
++                set_setting('news_per_page', (string)max(5, min(60, (int)($_POST['news_per_page'] ?? 30))));
++                set_setting('news_home_count', (string)max(1, min(12, (int)($_POST['news_home_count'] ?? 6))));
++                audit('news_settings_save');
++                $msg = 'News settings saved.';
++            }
+         } elseif ($form === 'password_change') {
+             $new = (string)($_POST['new_password'] ?? '');
+             if (strlen($new) < 10) throw new RuntimeException('Password must be at least 10 characters.');
+@@ -176,7 +223,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+ // ---------- UI ----------
+ admin_head('Admin');
+ echo '<h1>🛕 Kuthalam.in Admin</h1><p>Welcome, ' . h($_SESSION['admin_name'] ?? 'Admin') . ' · <a href="/">View website</a> · <a href="/admin?action=logout">Logout</a></p>';
+-$tabs = ['dashboard'=>'Dashboard','items'=>'Content / Listings','paid'=>'💰 Paid / Contact','settings'=>'Site Settings','legal'=>'About / Terms / Privacy','gallery'=>'Hero & Gallery','enquiries'=>'Enquiries','security'=>'🔒 Security'];
++$tabs = ['dashboard'=>'Dashboard','items'=>'Content / Listings','paid'=>'💰 Paid / Contact','settings'=>'Site Settings','legal'=>'About / Terms / Privacy','gallery'=>'Hero & Gallery','enquiries'=>'Enquiries','newsfeed'=>'📰 News Feed','security'=>'🔒 Security'];
+ echo '<div class="tabs">';
+ foreach ($tabs as $k => $label) echo '<a href="/admin?tab=' . h($k) . '">' . h($label) . '</a>';
+ echo '</div>';
+@@ -189,6 +236,10 @@ if ($tab === 'dashboard') {
+     }
+     echo '<div class="grid">';
+     foreach ($counts as $k => $v) echo '<div class="card"><h2>' . h($v) . '</h2><p>' . h(ucfirst($k)) . '</p></div>';
++    try {
++        $newsCount = (int)db()->query('SELECT COUNT(*) FROM news_feed_items WHERE visible=1')->fetchColumn();
++        echo '<div class="card"><h2>' . h($newsCount) . '</h2><p>News headlines (visible)</p></div>';
++    } catch (Throwable $e) {}
+     echo '</div><div class="card"><h2>Quick help</h2><p>Admin URL is <strong>/admin</strong> only — no public menu link. Contact is email-only (' . h(setting('email','info@kuthalam.in')) . ') until you change Site Settings. Commercial contact visibility is in 💰 Paid / Contact.</p></div>';
+ }
+ 
+@@ -334,6 +385,72 @@ if ($tab === 'enquiries') {
+     echo '</table></div>';
+ }
+ 
++if ($tab === 'newsfeed') {
++    require_once __DIR__ . '/private/news-fetch.php';
++    echo '<div class="card"><h2>📰 News Feed — Free Tamil Daily News</h2>';
++    if (!news_tables_exist()) {
++        echo '<div class="err">News tables not found. Run <code>private/migration-news-feed.sql</code> in phpMyAdmin / MySQL first (see PATCH-README), then come back here.</div></div>';
++    } else {
++        echo '<p>Headlines are fetched free from Google News Tamil search feeds (Kuthalam, nearby districts, Tamil Nadu) and verified Tamil publisher RSS. Only headline, source, time and link are stored — full stories stay at the source.</p>';
++        echo '<p><strong>Last refresh:</strong> ' . h(setting('news_last_refresh', 'Never')) . ' IST</p>';
++        if (setting('news_last_status') !== '') echo '<pre style="white-space:pre-wrap;background:#fffaf0;border:1px solid #f3e2bb;border-radius:12px;padding:12px">' . h(setting('news_last_status')) . '</pre>';
++        echo '<form method="post">' . csrf_field() . '<input type="hidden" name="form" value="news_refresh_now"><button class="btn btn-green">🔄 Refresh News Now</button></form>';
++        echo '<p>Cron (hourly, cPanel): <code>/usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/news-refresh.php</code></p>';
++        echo '<div class="grid">';
++        foreach (news_areas() as $slug => $a) {
++            $st = db()->prepare('SELECT COUNT(*) FROM news_feed_items WHERE visible=1 AND area=?');
++            $st->execute([$slug]);
++            echo '<div class="card"><h2>' . (int)$st->fetchColumn() . '</h2><p>' . h($a[0] . ' · ' . $a[1]) . '</p></div>';
++        }
++        echo '</div></div>';
++
++        $editSource = null;
++        $editSourceId = (int)($_GET['edit_source'] ?? 0);
++        if ($editSourceId > 0) {
++            $st = db()->prepare('SELECT * FROM news_sources WHERE id=?'); $st->execute([$editSourceId]);
++            $editSource = $st->fetch() ?: null;
++        }
++        echo '<div class="card"><h2>' . ($editSource ? 'Edit news source #' . (int)$editSource['id'] : 'Add news source') . '</h2>';
++        echo '<form method="post">' . csrf_field() . '<input type="hidden" name="form" value="news_source_save"><input type="hidden" name="id" value="' . (int)($editSource['id'] ?? 0) . '">';
++        echo '<label>Source name<input name="name" required value="' . h($editSource['name'] ?? '') . '" placeholder="Google News — குத்தாலம்"></label>';
++        echo '<label>Feed URL (RSS)<input name="url" required value="' . h($editSource['url'] ?? '') . '" placeholder="https://news.google.com/rss/search?q=...&hl=ta&gl=IN&ceid=IN:ta"></label>';
++        echo '<div class="grid"><div><label>Area / Keyword group<select name="area">';
++        foreach (news_areas() as $slug => $a) {
++            echo '<option value="' . h($slug) . '" ' . (($editSource['area'] ?? 'kuthalam') === $slug ? 'selected' : '') . '>' . h($a[0] . ' · ' . $a[1]) . '</option>';
++        }
++        echo '</select></label></div><div><label>Sort order<input type="number" name="sort_order" value="' . h($editSource['sort_order'] ?? 0) . '"></label></div></div>';
++        echo '<label><input type="checkbox" name="enabled" style="width:auto" ' . (($editSource['enabled'] ?? 1) ? 'checked' : '') . '> Enabled</label><br><br>';
++        echo '<button class="btn btn-green">Save Source</button> <a class="btn btn-white" href="/admin?tab=newsfeed">New / Clear</a></form></div>';
++
++        echo '<div class="card"><h2>News sources</h2><div style="overflow-x:auto"><table><tr><th>Name</th><th>Area</th><th>Enabled</th><th>Last fetch / status</th><th></th></tr>';
++        foreach (db()->query('SELECT * FROM news_sources ORDER BY sort_order ASC, id ASC') as $src) {
++            echo '<tr><td><strong>' . h($src['name']) . '</strong><br><small>' . h($src['url']) . '</small></td><td>' . h($src['area']) . '</td><td>' . ($src['enabled'] ? 'Yes' : 'No') . '</td>';
++            echo '<td>' . h($src['last_fetched_at'] ?? '') . '<br><small>' . h($src['last_status']) . '</small></td><td>';
++            echo '<a href="/admin?tab=newsfeed&edit_source=' . (int)$src['id'] . '">Edit</a> ';
++            echo '<form method="post" style="display:inline">' . csrf_field() . '<input type="hidden" name="form" value="news_source_toggle"><input type="hidden" name="id" value="' . (int)$src['id'] . '"><button class="btn btn-white" style="padding:5px 10px">' . ($src['enabled'] ? 'Disable' : 'Enable') . '</button></form> ';
++            echo '<form method="post" style="display:inline" onsubmit="return confirm(\'Delete this news source?\')">' . csrf_field() . '<input type="hidden" name="form" value="news_source_delete"><input type="hidden" name="id" value="' . (int)$src['id'] . '"><button class="btn btn-rose" style="padding:5px 10px">Delete</button></form>';
++            echo '</td></tr>';
++        }
++        echo '</table></div></div>';
++
++        echo '<div class="card"><h2>News display settings</h2><form method="post">' . csrf_field() . '<input type="hidden" name="form" value="news_settings_save">';
++        echo '<div class="grid"><div><label>Headlines per page (5–60)<input type="number" name="news_per_page" min="5" max="60" value="' . h(setting('news_per_page', '30')) . '"></label></div>';
++        echo '<div><label>Homepage daily news count (1–12)<input type="number" name="news_home_count" min="1" max="12" value="' . h(setting('news_home_count', '6')) . '"></label></div></div>';
++        echo '<button class="btn btn-green">Save News Settings</button></form></div>';
++
++        echo '<div class="card"><h2>Latest headlines</h2><div style="overflow-x:auto"><table><tr><th>Published (IST)</th><th>Area</th><th>Headline / Source</th><th>Visible</th><th></th></tr>';
++        foreach (db()->query('SELECT * FROM news_feed_items ORDER BY published_at DESC, id DESC LIMIT 60') as $n) {
++            echo '<tr><td>' . h($n['published_at']) . '</td><td>' . h($n['area']) . '</td>';
++            echo '<td><a href="' . h($n['link']) . '" target="_blank" rel="noopener">' . h($n['title']) . '</a><br><small>' . h($n['source_name']) . '</small></td>';
++            echo '<td>' . ($n['visible'] ? 'Yes' : 'Hidden') . '</td><td>';
++            echo '<form method="post" style="display:inline">' . csrf_field() . '<input type="hidden" name="form" value="news_item_hide"><input type="hidden" name="id" value="' . (int)$n['id'] . '"><button class="btn btn-white" style="padding:5px 10px">' . ($n['visible'] ? 'Hide' : 'Show') . '</button></form> ';
++            echo '<form method="post" style="display:inline" onsubmit="return confirm(\'Delete this headline?\')">' . csrf_field() . '<input type="hidden" name="form" value="news_item_delete"><input type="hidden" name="id" value="' . (int)$n['id'] . '"><button class="btn btn-rose" style="padding:5px 10px">Delete</button></form>';
++            echo '</td></tr>';
++        }
++        echo '</table></div></div>';
++    }
++}
++
+ if ($tab === 'security') {
+     echo '<div class="card"><h2>🔒 Security</h2><ul>'
+         . '<li>Admin only at <strong>/admin</strong> — no public menu link, no registration, no forgot-password page.</li>'
+diff --git a/cron/news-refresh.php b/cron/news-refresh.php
+new file mode 100644
+index 0000000..6f986f1
+--- /dev/null
++++ b/cron/news-refresh.php
+@@ -0,0 +1,25 @@
++<?php
++declare(strict_types=1);
++/**
++ * Free Tamil news feed refresh — run hourly.
++ * cPanel cron (CLI, recommended):
++ *   /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/news-refresh.php
++ * WSL test:
++ *   php cron/news-refresh.php
++ * Web cron URL (only if CLI cron is unavailable):
++ *   https://kuthalam.in/cron/news-refresh.php?token=YOUR_CRON_TOKEN
++ */
++require dirname(__DIR__) . '/lib.php';
++$isCli = PHP_SAPI === 'cli';
++if (!$isCli) {
++    security_headers();
++    $token = (string)($_GET['token'] ?? '');
++    $expected = '';
++    try { $expected = setting('cron_token'); } catch (Throwable $e) {}
++    if ($expected === '' || !hash_equals($expected, $token)) { http_response_code(403); exit('Forbidden'); }
++    header('Content-Type: text/plain; charset=utf-8');
++}
++require dirname(__DIR__) . '/private/news-fetch.php';
++[$total, $lines] = news_refresh_all();
++echo "News refresh finished. Headlines saved/updated: $total\n";
++echo implode("\n", $lines) . "\n";
+diff --git a/cron/refresh.php b/cron/refresh.php
+index 81aaee9..93e781c 100644
+--- a/cron/refresh.php
++++ b/cron/refresh.php
+@@ -47,5 +47,19 @@ if ($goldUrl !== '' && preg_match('#^https://#', $goldUrl)) {
+ // No free official timetable API exists, so cron does not invent or scrape unstable times.
+ set_setting('train_cron_last_run', date('c'));
+ $results[] = 'trains: seeded timetable kept; live status via NTES links; edit times in Admin if railway changes them';
++// Free Tamil news feed refresh (hourly cron can run this file alone,
++// or cron/news-refresh.php separately). Skips cleanly before migration.
++try {
++    require dirname(__DIR__) . '/private/news-fetch.php';
++    if (news_tables_exist()) {
++        [$newsTotal, $newsLines] = news_refresh_all();
++        $results[] = 'news: ' . $newsTotal . ' headlines saved/updated';
++        foreach ($newsLines as $line) $results[] = 'news: ' . $line;
++    } else {
++        $results[] = 'news: tables not found yet, run private/migration-news-feed.sql';
++    }
++} catch (Throwable $e) {
++    $results[] = 'news: refresh failed - ' . $e->getMessage();
++}
+ cache_set('refresh_log', implode("\n", $results) . "\n" . date('c'));
+ echo implode("\n", $results) . "\n";
+diff --git a/index.php b/index.php
+index 432818b..fb1edae 100644
+--- a/index.php
++++ b/index.php
+@@ -79,6 +79,7 @@ footer.site .cols{max-width:1120px;margin:0 auto;display:flex;gap:26px;flex-wrap
+ .live-strip{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.live-card{background:#fff;border:1px solid #f3e2bb;border-radius:14px;padding:10px 14px;font-weight:700}
+ .empty{background:#fff;border:1px dashed #e7c98a;border-radius:16px;padding:22px;text-align:center;color:#92600f}
+ .hp{position:absolute;left:-9999px}
++.news-card h3 a{color:#431407}.news-card h3{line-height:1.4}
+ CSS;
+ }
+ function nav_html(): string {
+@@ -240,8 +241,17 @@ if ($page === 'home' || $page === '') {
+         }
+         echo '</div>';
+     }
++    $homeNewsCount = max(1, min(12, (int)setting('news_home_count', '6')));
++    $dailyNews = array_merge(news_items_for('kuthalam', $homeNewsCount), news_items_for('nearby', $homeNewsCount));
++    usort($dailyNews, function ($a, $b) { return strcmp((string)$b['published_at'], (string)$a['published_at']); });
++    $dailyNews = array_slice($dailyNews, 0, $homeNewsCount);
++    if ($dailyNews) {
++        echo '<h2 class="sec">📰 ' . h(t(['இன்றைய செய்திகள் — குத்தாலம் & அருகில்','Daily News — Kuthalam & Nearby'])) . '</h2><div class="grid">';
++        foreach ($dailyNews as $n) echo news_card($n);
++        echo '</div><p><a class="btn btn-gold" href="/news">' . h(t(['அனைத்து செய்திகளும்','All News'])) . ' →</a></p>';
++    }
+     $news = get_items('kind="news"', [], 'id DESC', 3);
+-    if ($news) { echo '<h2 class="sec">📰 ' . h(t(['சமீபத்திய செய்திகள்','Latest News'])) . '</h2>' . items_grid($news); }
++    if ($news) { echo '<h2 class="sec">📣 ' . h(t(['உள்ளூர் அறிவிப்புகள்','Local Announcements'])) . '</h2>' . items_grid($news); }
+     $events = get_items('kind="event"', [], 'sort_order ASC, id ASC', 3);
+     if ($events) { echo '<h2 class="sec">📅 ' . h(t(['நிகழ்வுகள் & திருவிழாக்கள்','Events & Festivals'])) . '</h2>' . items_grid($events); }
+     echo disclaimer_box();
+@@ -338,9 +348,48 @@ if ($page === 'nearby') {
+     render_bottom(); exit;
+ }
+ 
+-if (in_array($page, ['news','events','offers','emergency'], true)) {
++if ($page === 'news') {
++    $tab = $_GET['area'] ?? 'kuthalam';
++    if (!in_array($tab, ['kuthalam','nearby','tamilnadu','local'], true)) $tab = 'kuthalam';
++    render_top(page_title('Daily Tamil News — Kuthalam, Nearby Districts & Tamil Nadu','தினசரி தமிழ் செய்திகள் — குத்தாலம், அருகில் மாவட்டங்கள் & தமிழ்நாடு'),
++        'Daily Tamil news headlines for Kuthalam, Mayiladuthurai, Thanjavur, Nagapattinam, Thiruvarur, Karaikal and Tamil Nadu. Read full stories at the source.', '/news');
++    echo '<h1>📰 ' . h(t(['தினசரி தமிழ் செய்திகள்','Daily Tamil News'])) . '</h1>';
++    $lastRefresh = setting('news_last_refresh');
++    if ($lastRefresh) echo '<p class="muted">' . h(t(['கடைசியாகப் புதுப்பிக்கப்பட்டது','Last updated'])) . ': ' . h($lastRefresh) . ' IST</p>';
++    $tabs = [
++        'kuthalam' => t(['குத்தாலம்','Kuthalam']),
++        'nearby' => t(['அருகில் மாவட்டங்கள்','Nearby Districts']),
++        'tamilnadu' => t(['தமிழ்நாடு','Tamil Nadu']),
++        'local' => t(['உள்ளூர் அறிவிப்புகள்','Local Admin News']),
++    ];
++    echo '<div class="tabs">';
++    foreach ($tabs as $k => $label) echo '<a class="' . ($tab === $k ? 'on' : '') . '" href="/news?area=' . h($k) . '">' . h($label) . '</a>';
++    echo '</div>';
++    if ($tab === 'local') {
++        echo items_grid(get_items('kind="news"', [], 'id DESC', 100));
++    } else {
++        $perPage = max(5, min(60, (int)setting('news_per_page', '30')));
++        $pg = max(1, (int)($_GET['pg'] ?? 1));
++        $totalNews = news_count_for($tab);
++        $items = news_items_for($tab, $perPage, ($pg - 1) * $perPage);
++        if (!$items) {
++            echo '<div class="empty">' . h(t(['செய்திகள் இன்னும் ஏற்றப்படவில்லை. நிர்வாகி: Admin → News Feed → Refresh Now அழுத்தவும், அல்லது cron இயங்கும் வரை காத்திருக்கவும்.','News has not loaded yet. Admin: press Admin → News Feed → Refresh Now, or wait for the hourly cron.'])) . '</div>';
++        } else {
++            echo '<div class="grid">';
++            foreach ($items as $n) echo news_card($n);
++            echo '</div>';
++            echo '<div class="tabs">';
++            if ($pg > 1) echo '<a href="/news?area=' . h($tab) . '&pg=' . ($pg - 1) . '">← ' . h(t(['முந்தைய','Previous'])) . '</a>';
++            if ($pg * $perPage < $totalNews) echo '<a href="/news?area=' . h($tab) . '&pg=' . ($pg + 1) . '">' . h(t(['அடுத்த','Next'])) . ' →</a>';
++            echo '</div>';
++        }
++        echo news_disclaimer_box();
++    }
++    render_bottom(); exit;
++}
++
++if (in_array($page, ['events','offers','emergency'], true)) {
+     $map = [
+-        'news'=>['kind="news"', page_title('News — Kuthalam','செய்திகள் — குத்தாலம்')],
+         'events'=>['kind="event"', page_title('Events & Festivals — Kuthalam','நிகழ்வுகள் & திருவிழாக்கள் — குத்தாலம்')],
+         'offers'=>['featured=1', page_title('Offers & Featured — Kuthalam','சலுகைகள் & சிறப்பு — குத்தாலம்')],
+         'emergency'=>['kind="emergency" OR category="safety"', page_title('Emergency Numbers — Kuthalam','அவசர எண்கள் — குத்தாலம்')],
+diff --git a/lib.php b/lib.php
+index df9a2f5..46b7163 100644
+--- a/lib.php
++++ b/lib.php
+@@ -190,3 +190,77 @@ function disclaimer_box(): string {
+     return '<aside class="disclaimer"><strong>' . h(t(['⚠️ முக்கிய குறிப்பு','⚠️ Important note'])) . '</strong><p>'
+         . h(lang() === 'en' ? $d['en'] : $d['ta']) . '</p>' . official_links_html() . '</aside>';
+ }
++
++/** ---- Free Tamil news feed display helpers ---- */
++function news_area_groups(): array {
++    return [
++        'kuthalam' => ['kuthalam'],
++        'nearby' => ['mayiladuthurai','thanjavur','nagapattinam','thiruvarur','karaikal'],
++        'tamilnadu' => ['tamilnadu'],
++    ];
++}
++function news_items_for(string $group, int $limit = 30, int $offset = 0): array {
++    $groups = news_area_groups();
++    $areas = $groups[$group] ?? $groups['kuthalam'];
++    try {
++        $in = implode(',', array_fill(0, count($areas), '?'));
++        $st = db()->prepare("SELECT * FROM news_feed_items WHERE visible=1 AND area IN ($in) ORDER BY published_at DESC, id DESC LIMIT " . (int)$limit . ' OFFSET ' . (int)$offset);
++        $st->execute($areas);
++        return $st->fetchAll();
++    } catch (Throwable $e) { return []; }
++}
++function news_count_for(string $group): int {
++    $groups = news_area_groups();
++    $areas = $groups[$group] ?? $groups['kuthalam'];
++    try {
++        $in = implode(',', array_fill(0, count($areas), '?'));
++        $st = db()->prepare("SELECT COUNT(*) FROM news_feed_items WHERE visible=1 AND area IN ($in)");
++        $st->execute($areas);
++        return (int)$st->fetchColumn();
++    } catch (Throwable $e) { return 0; }
++}
++function news_time_ago(?string $publishedAt): string {
++    if (!$publishedAt) return '';
++    $tz = new DateTimeZone('Asia/Kolkata');
++    try {
++        $dt = new DateTime($publishedAt, $tz);
++    } catch (Throwable $e) { return $publishedAt; }
++    $diff = time() - $dt->getTimestamp();
++    $ta = lang() === 'ta';
++    if ($diff < 3600) {
++        $m = max(1, (int)floor($diff / 60));
++        return $ta ? $m . ' நிமிடங்களுக்கு முன்' : $m . ' min ago';
++    }
++    if ($diff < 86400) {
++        $h = (int)floor($diff / 3600);
++        return $ta ? $h . ' மணி நேரத்திற்கு முன்' : $h . ' hours ago';
++    }
++    $d = (int)floor($diff / 86400);
++    if ($d < 7) return $ta ? $d . ' நாட்களுக்கு முன்' : $d . ' days ago';
++    return $dt->format('d M Y, h:i A') . ' IST';
++}
++function news_card(array $n): string {
++    $areaLabels = [
++        'kuthalam'=>['குத்தாலம்','Kuthalam'],'mayiladuthurai'=>['மயிலாடுதுறை','Mayiladuthurai'],
++        'thanjavur'=>['தஞ்சாவூர்','Thanjavur'],'nagapattinam'=>['நாகப்பட்டினம்','Nagapattinam'],
++        'thiruvarur'=>['திருவாரூர்','Thiruvarur'],'karaikal'=>['காரைக்கால்','Karaikal'],
++        'tamilnadu'=>['தமிழ்நாடு','Tamil Nadu'],
++    ];
++    $area = (string)($n['area'] ?? '');
++    $label = isset($areaLabels[$area]) ? (lang() === 'en' ? $areaLabels[$area][1] : $areaLabels[$area][0]) : $area;
++    $out = '<article class="card news-card"><span class="badge">📍 ' . h($label) . '</span> ';
++    if (!empty($n['source_name'])) $out .= '<span class="badge">' . h($n['source_name']) . '</span>';
++    $out .= '<h3><a href="' . h($n['link']) . '" target="_blank" rel="noopener">' . h($n['title']) . '</a></h3>';
++    if (!empty($n['snippet'])) $out .= '<p>' . h($n['snippet']) . '</p>';
++    $out .= '<div class="muted">🕐 ' . h(news_time_ago($n['published_at'] ?? null)) . '</div>';
++    $out .= '<p><a class="btn btn-white" href="' . h($n['link']) . '" target="_blank" rel="noopener">'
++        . h(t(['மூலத்தில் படிக்கவும்','Read at source'])) . ' ↗</a></p></article>';
++    return $out;
++}
++function news_disclaimer_box(): string {
++    return '<aside class="disclaimer"><strong>' . h(t(['📰 செய்தி குறிப்பு','📰 News note'])) . '</strong><p>'
++        . h(t([
++            'இந்தத் தலைப்புச் செய்திகள் வெளி செய்தி மூலங்களிலிருந்து (Google News மற்றும் தமிழ் செய்தி நிறுவனங்கள்) தானாகப் பெறப்படுகின்றன. முழு செய்தியையும் உறுதிப்படுத்த மூல இணையதளத்தில் படிக்கவும். Kuthalam.in இந்த செய்திகளை எழுதுவதில்லை.',
++            'These headlines are fetched automatically from external news sources (Google News and Tamil news publishers). Please read and verify the full story at the source website. Kuthalam.in does not write these news items.',
++        ])) . '</p></aside>';
++}
+diff --git a/private/migration-news-feed.sql b/private/migration-news-feed.sql
+new file mode 100644
+index 0000000..316854d
+--- /dev/null
++++ b/private/migration-news-feed.sql
+@@ -0,0 +1,49 @@
++-- Kuthalam.in free Tamil news feed migration (idempotent: safe to run more than once)
++-- Run in phpMyAdmin (select your Kuthalam database > SQL tab) or MySQL CLI. See PATCH-README.md.
++SET NAMES utf8mb4;
++CREATE TABLE IF NOT EXISTS news_sources (
++  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
++  name VARCHAR(190) NOT NULL,
++  url VARCHAR(1000) NOT NULL,
++  area VARCHAR(40) NOT NULL DEFAULT 'tamilnadu',
++  language VARCHAR(10) NOT NULL DEFAULT 'ta',
++  enabled TINYINT(1) NOT NULL DEFAULT 1,
++  sort_order INT NOT NULL DEFAULT 0,
++  last_fetched_at DATETIME NULL,
++  last_status VARCHAR(500) NOT NULL DEFAULT '',
++  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
++  UNIQUE KEY uniq_news_source_url (url(191)),
++  INDEX idx_news_source_area (area, enabled)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
++CREATE TABLE IF NOT EXISTS news_feed_items (
++  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
++  source_id INT UNSIGNED NULL,
++  area VARCHAR(40) NOT NULL DEFAULT 'tamilnadu',
++  title VARCHAR(500) NOT NULL,
++  link VARCHAR(1000) NOT NULL,
++  link_hash CHAR(64) NOT NULL,
++  title_hash CHAR(64) NOT NULL,
++  source_name VARCHAR(190) NOT NULL DEFAULT '',
++  snippet TEXT,
++  published_at DATETIME NULL,
++  fetched_at DATETIME NULL,
++  visible TINYINT(1) NOT NULL DEFAULT 1,
++  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
++  UNIQUE KEY uniq_news_link (link_hash),
++  UNIQUE KEY uniq_news_area_title (area, title_hash),
++  INDEX idx_news_area_pub (area, visible, published_at),
++  INDEX idx_news_pub (visible, published_at)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — குத்தாலம்','https://news.google.com/rss/search?q=%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%B2%E0%AE%AE%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','kuthalam','ta',1,1) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — மயிலாடுதுறை','https://news.google.com/rss/search?q=%E0%AE%AE%E0%AE%AF%E0%AE%BF%E0%AE%B2%E0%AE%BE%E0%AE%9F%E0%AF%81%E0%AE%A4%E0%AF%81%E0%AE%B1%E0%AF%88&hl=ta&gl=IN&ceid=IN:ta','mayiladuthurai','ta',1,2) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — தஞ்சாவூர்','https://news.google.com/rss/search?q=%E0%AE%A4%E0%AE%9E%E0%AF%8D%E0%AE%9A%E0%AE%BE%E0%AE%B5%E0%AF%82%E0%AE%B0%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','thanjavur','ta',1,3) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — நாகப்பட்டினம்','https://news.google.com/rss/search?q=%E0%AE%A8%E0%AE%BE%E0%AE%95%E0%AE%AA%E0%AF%8D%E0%AE%AA%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AE%BF%E0%AE%A9%E0%AE%AE%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','nagapattinam','ta',1,4) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — திருவாரூர்','https://news.google.com/rss/search?q=%E0%AE%A4%E0%AE%BF%E0%AE%B0%E0%AF%81%E0%AE%B5%E0%AE%BE%E0%AE%B0%E0%AF%82%E0%AE%B0%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','thiruvarur','ta',1,5) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — காரைக்கால்','https://news.google.com/rss/search?q=%E0%AE%95%E0%AE%BE%E0%AE%B0%E0%AF%88%E0%AE%95%E0%AF%8D%E0%AE%95%E0%AE%BE%E0%AE%B2%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','karaikal','ta',1,6) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — தமிழ்நாடு','https://news.google.com/rss/search?q=%E0%AE%A4%E0%AE%AE%E0%AE%BF%E0%AE%B4%E0%AF%8D%E0%AE%A8%E0%AE%BE%E0%AE%9F%E0%AF%81&hl=ta&gl=IN&ceid=IN:ta','tamilnadu','ta',1,7) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Oneindia Tamil','https://tamil.oneindia.com/rss/tamil-fb.xml','tamilnadu','ta',1,8) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('ABP Nadu (ABP Live Tamil)','https://tamil.abplive.com/home/feed','tamilnadu','ta',1,9) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO settings (setting_key,setting_value) VALUES ('news_per_page','30') ON DUPLICATE KEY UPDATE setting_value=IF(setting_value='',VALUES(setting_value),setting_value);
++INSERT INTO settings (setting_key,setting_value) VALUES ('news_home_count','6') ON DUPLICATE KEY UPDATE setting_value=IF(setting_value='',VALUES(setting_value),setting_value);
++INSERT INTO settings (setting_key,setting_value) VALUES ('news_last_refresh','') ON DUPLICATE KEY UPDATE setting_value=IF(setting_value='',VALUES(setting_value),setting_value);
++INSERT INTO settings (setting_key,setting_value) VALUES ('news_last_status','') ON DUPLICATE KEY UPDATE setting_value=IF(setting_value='',VALUES(setting_value),setting_value);
+diff --git a/private/news-fetch.php b/private/news-fetch.php
+new file mode 100644
+index 0000000..d956525
+--- /dev/null
++++ b/private/news-fetch.php
+@@ -0,0 +1,233 @@
++<?php
++declare(strict_types=1);
++/**
++ * Kuthalam.in free Tamil news feed fetcher.
++ * Included by cron/news-refresh.php, cron/refresh.php and Admin "Refresh Now".
++ * Expects db(), setting() and set_setting() from lib.php to already be loaded.
++ * Stores headline + source + link + short snippet only. Never copies full articles.
++ */
++
++function news_areas(): array {
++    // slug => [Tamil label, English label, group]
++    return [
++        'kuthalam'      => ['குத்தாலம்', 'Kuthalam', 'kuthalam'],
++        'mayiladuthurai'=> ['மயிலாடுதுறை', 'Mayiladuthurai', 'nearby'],
++        'thanjavur'     => ['தஞ்சாவூர்', 'Thanjavur', 'nearby'],
++        'nagapattinam'  => ['நாகப்பட்டினம்', 'Nagapattinam', 'nearby'],
++        'thiruvarur'    => ['திருவாரூர்', 'Thiruvarur', 'nearby'],
++        'karaikal'      => ['காரைக்கால்', 'Karaikal', 'nearby'],
++        'tamilnadu'     => ['தமிழ்நாடு', 'Tamil Nadu', 'tamilnadu'],
++    ];
++}
++function news_area_label(string $area): string {
++    $areas = news_areas();
++    if (!isset($areas[$area])) return $area;
++    return (function_exists('lang') && lang() === 'en') ? $areas[$area][1] : $areas[$area][0];
++}
++function news_tables_exist(): bool {
++    static $ok = null;
++    if ($ok !== null) return $ok;
++    try {
++        db()->query('SELECT 1 FROM news_sources LIMIT 1');
++        db()->query('SELECT 1 FROM news_feed_items LIMIT 1');
++        $ok = true;
++    } catch (Throwable $e) { $ok = false; }
++    return $ok;
++}
++
++/** SSRF-safe feed URL validation: http/https only, host must resolve to public IPs only. */
++function news_validate_feed_url(string $url): array {
++    $url = trim($url);
++    if ($url === '' || strlen($url) > 1000) return [false, 'Feed URL is empty or too long.'];
++    $parts = parse_url($url);
++    if (!$parts || !in_array(strtolower($parts['scheme'] ?? ''), ['http','https'], true)) {
++        return [false, 'Only http:// or https:// feed URLs are allowed.'];
++    }
++    $host = strtolower((string)($parts['host'] ?? ''));
++    if ($host === '' || $host === 'localhost' || substr($host, -6) === '.local' || substr($host, -8) === '.invalid') {
++        return [false, 'Local/private feed hosts are not allowed.'];
++    }
++    if (!empty($parts['user']) || !empty($parts['pass'])) return [false, 'Feed URL must not contain a username/password.'];
++    $ips = [];
++    if (filter_var($host, FILTER_VALIDATE_IP)) {
++        $ips[] = $host;
++    } else {
++        $v4 = gethostbynamel($host);
++        if (is_array($v4)) $ips = array_merge($ips, $v4);
++        if (function_exists('dns_get_record')) {
++            $aaaa = @dns_get_record($host, DNS_AAAA);
++            if (is_array($aaaa)) foreach ($aaaa as $r) if (!empty($r['ipv6'])) $ips[] = $r['ipv6'];
++        }
++    }
++    // If the PHP resolver cannot resolve the host (some shared hosts / proxies),
++    // let cURL's resolver decide. Literal private IPs and hosts that DO resolve
++    // to private/reserved IPs are blocked below. Sources are admin-only input.
++    if (!$ips && filter_var($host, FILTER_VALIDATE_IP)) return [false, 'Feed host IP is not allowed: ' . $host];
++    foreach ($ips as $ip) {
++        $flags = FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE;
++        if (strpos($ip, ':') !== false) $flags |= FILTER_FLAG_IPV6; else $flags |= FILTER_FLAG_IPV4;
++        if (filter_var($ip, FILTER_VALIDATE_IP, $flags) === false) {
++            return [false, 'Feed host resolves to a private/reserved IP and was blocked: ' . $host];
++        }
++    }
++    return [true, ''];
++}
++
++/** Fetch one feed with manual redirect handling (each hop re-validated), size + time limits. */
++function news_fetch_url(string $url): array {
++    $current = $url;
++    for ($hop = 0; $hop <= 3; $hop++) {
++        [$ok, $err] = news_validate_feed_url($current);
++        if (!$ok) return [false, '', $err];
++        if (!function_exists('curl_init')) return [false, '', 'PHP cURL extension is not available on this server.'];
++        $body = '';
++        $ch = curl_init($current);
++        curl_setopt_array($ch, [
++            CURLOPT_RETURNTRANSFER => false,
++            CURLOPT_FOLLOWLOCATION => false,
++            CURLOPT_CONNECTTIMEOUT => 8,
++            CURLOPT_TIMEOUT => 20,
++            CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; Kuthalam.in News Reader; +https://kuthalam.in)',
++            CURLOPT_HTTPHEADER => ['Accept: application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.5'],
++            CURLOPT_ENCODING => '',
++            CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$body) {
++                $body .= $chunk;
++                return strlen($body) > 2097152 ? 0 : strlen($chunk); // 2 MB cap
++            },
++        ]);
++        $okExec = curl_exec($ch);
++        $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
++        $redirect = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL);
++        $curlErr = curl_error($ch);
++        curl_close($ch);
++        if ($status >= 300 && $status < 400 && $redirect !== '') { $current = $redirect; continue; }
++        if ($okExec === false) return [false, '', 'Fetch failed: ' . $curlErr];
++        if ($status < 200 || $status >= 300) return [false, '', 'Feed returned HTTP ' . $status];
++        if ($body === '') return [false, '', 'Feed returned empty response.'];
++        return [true, $body, ''];
++    }
++    return [false, '', 'Too many redirects.'];
++}
++
++function news_clean_text(string $s, int $max = 500): string {
++    $s = html_entity_decode(strip_tags($s), ENT_QUOTES | ENT_HTML5, 'UTF-8');
++    $s = trim(preg_replace('/\s+/u', ' ', $s) ?? $s);
++    if (mb_strlen($s) > $max) $s = rtrim(mb_substr($s, 0, $max - 1)) . '…';
++    return $s;
++}
++
++/** Parse RSS 2.0 / Atom into rows: title, link, snippet, source_name, published_at (IST string). */
++function news_parse_feed(string $xml, string $fallbackSource): array {
++    libxml_use_internal_errors(true);
++    $doc = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA);
++    if ($doc === false) return [];
++    $rows = [];
++    $items = [];
++    if (isset($doc->channel->item)) {
++        foreach ($doc->channel->item as $it) $items[] = $it;
++    } elseif (isset($doc->item)) {
++        foreach ($doc->item as $it) $items[] = $it;
++    } else {
++        $ns = $doc->getNamespaces(true);
++        if (!empty($ns['']) && isset($doc->children($ns[''])->entry)) {
++            foreach ($doc->children($ns[''])->entry as $it) $items[] = $it;
++        } elseif (isset($doc->entry)) {
++            foreach ($doc->entry as $it) $items[] = $it;
++        }
++    }
++    foreach ($items as $it) {
++        $title = news_clean_text((string)($it->title ?? ''), 480);
++        $link = trim((string)($it->link ?? ''));
++        if ($link === '' && isset($it->link)) { // Atom <link href="...">
++            foreach ($it->link as $l) {
++                $attrs = $l->attributes();
++                if (!empty($attrs['href'])) { $link = trim((string)$attrs['href']); break; }
++            }
++        }
++        if ($title === '' || $link === '' || !preg_match('#^https?://#i', $link)) continue;
++        $sourceName = news_clean_text((string)($it->source ?? ''), 160);
++        // Google News titles end with " - Publisher"; split it into source_name.
++        if ($sourceName === '' && preg_match('/^(.*\S)\s+-\s+([^-]{2,60})$/u', $title, $m)) {
++            $title = trim($m[1]);
++            $sourceName = trim($m[2]);
++        }
++        if ($sourceName === '') $sourceName = $fallbackSource;
++        // Strip trailing " - Publisher" when it repeats the source name.
++        $suffix = ' - ' . $sourceName;
++        if (mb_substr($title, -mb_strlen($suffix)) === $suffix) $title = trim(mb_substr($title, 0, -mb_strlen($suffix)));
++        $snippet = news_clean_text((string)($it->description ?? $it->summary ?? ''), 220);
++        // Google News descriptions are usually just a link list; drop link-only snippets.
++        if ($snippet !== '' && mb_strlen($snippet) < 25) $snippet = '';
++        $dateRaw = (string)($it->pubDate ?? $it->published ?? $it->updated ?? '');
++        $ts = $dateRaw !== '' ? strtotime($dateRaw) : false;
++        $published = $ts ? date('Y-m-d H:i:s', $ts) : date('Y-m-d H:i:s');
++        $rows[] = [
++            'title' => $title,
++            'link' => mb_substr($link, 0, 1000),
++            'snippet' => $snippet,
++            'source_name' => $sourceName,
++            'published_at' => $published,
++        ];
++        if (count($rows) >= 50) break;
++    }
++    return $rows;
++}
++
++/** Refresh all enabled sources. Returns [total_new_or_updated, per-source result lines]. */
++function news_refresh_all(): array {
++    date_default_timezone_set('Asia/Kolkata');
++    if (!news_tables_exist()) {
++        return [0, ['News tables not found. Run private/migration-news-feed.sql first (see PATCH-README).']];
++    }
++    $sources = db()->query('SELECT * FROM news_sources WHERE enabled=1 ORDER BY sort_order ASC, id ASC')->fetchAll();
++    $lines = [];
++    $total = 0;
++    $find = db()->prepare('SELECT id FROM news_feed_items WHERE link_hash=? OR (area=? AND title_hash=?) LIMIT 1');
++    $insert = db()->prepare('INSERT INTO news_feed_items (source_id,area,title,link,link_hash,title_hash,source_name,snippet,published_at,fetched_at,visible) VALUES (?,?,?,?,?,?,?,?,?,?,1)');
++    $update = db()->prepare('UPDATE news_feed_items SET source_id=?,area=?,title=?,link=?,source_name=?,snippet=?,published_at=?,fetched_at=? WHERE id=?');
++    $srcStatus = db()->prepare('UPDATE news_sources SET last_fetched_at=?, last_status=? WHERE id=?');
++    foreach ($sources as $src) {
++        $now = date('Y-m-d H:i:s');
++        [$ok, $body, $err] = news_fetch_url((string)$src['url']);
++        if (!$ok) {
++            $srcStatus->execute([$now, 'Error: ' . $err, (int)$src['id']]);
++            $lines[] = $src['name'] . ' (' . $src['area'] . '): FAILED - ' . $err;
++            continue;
++        }
++        $rows = news_parse_feed($body, (string)$src['name']);
++        if (!$rows) {
++            $srcStatus->execute([$now, 'Error: no items parsed from feed', (int)$src['id']]);
++            $lines[] = $src['name'] . ' (' . $src['area'] . '): FAILED - no items parsed';
++            continue;
++        }
++        $saved = 0;
++        foreach ($rows as $r) {
++            $linkHash = hash('sha256', strtolower(trim($r['link'])));
++            $titleHash = hash('sha256', mb_strtolower($r['title']));
++            $find->execute([$linkHash, $src['area'], $titleHash]);
++            $existing = $find->fetch();
++            if ($existing) {
++                $update->execute([(int)$src['id'], $src['area'], $r['title'], $r['link'], $r['source_name'], $r['snippet'], $r['published_at'], $now, (int)$existing['id']]);
++            } else {
++                $insert->execute([(int)$src['id'], $src['area'], $r['title'], $r['link'], $linkHash, $titleHash, $r['source_name'], $r['snippet'], $r['published_at'], $now]);
++            }
++            $saved++;
++        }
++        $total += $saved;
++        $srcStatus->execute([$now, 'OK: ' . $saved . ' headlines', (int)$src['id']]);
++        $lines[] = $src['name'] . ' (' . $src['area'] . '): OK ' . $saved . ' headlines';
++    }
++    // Prune older than 90 days (Kuthalam headlines are sparse; 30 days would
++    // leave the Kuthalam tab almost empty). Dates are always shown honestly.
++    $cutoff = date('Y-m-d H:i:s', time() - 90 * 86400);
++    try {
++        $del = db()->prepare('DELETE FROM news_feed_items WHERE published_at < ?');
++        $del->execute([$cutoff]);
++        $lines[] = 'Pruned old headlines: ' . $del->rowCount();
++    } catch (Throwable $e) {}
++    try {
++        set_setting('news_last_refresh', date('Y-m-d H:i:s'));
++        set_setting('news_last_status', implode("\n", $lines));
++    } catch (Throwable $e) {}
++    return [$total, $lines];
++}
+diff --git a/private/seed.sql b/private/seed.sql
+index 6707fb7..2d221c5 100644
+--- a/private/seed.sql
++++ b/private/seed.sql
+@@ -437,3 +437,54 @@ INSERT INTO category_contact (category,mode) VALUES ('ration','show') ON DUPLICA
+ INSERT INTO category_contact (category,mode) VALUES ('nearby','show') ON DUPLICATE KEY UPDATE mode=VALUES(mode);
+ INSERT INTO category_contact (category,mode) VALUES ('tourist','show') ON DUPLICATE KEY UPDATE mode=VALUES(mode);
+ INSERT INTO category_contact (category,mode) VALUES ('worship','show') ON DUPLICATE KEY UPDATE mode=VALUES(mode);
++
++-- Free Tamil news feed (Google News RSS + verified Tamil publisher feeds)
++-- Kuthalam.in free Tamil news feed migration (idempotent: safe to run more than once)
++-- Run in phpMyAdmin (select your Kuthalam database > SQL tab) or MySQL CLI. See PATCH-README.md.
++SET NAMES utf8mb4;
++CREATE TABLE IF NOT EXISTS news_sources (
++  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
++  name VARCHAR(190) NOT NULL,
++  url VARCHAR(1000) NOT NULL,
++  area VARCHAR(40) NOT NULL DEFAULT 'tamilnadu',
++  language VARCHAR(10) NOT NULL DEFAULT 'ta',
++  enabled TINYINT(1) NOT NULL DEFAULT 1,
++  sort_order INT NOT NULL DEFAULT 0,
++  last_fetched_at DATETIME NULL,
++  last_status VARCHAR(500) NOT NULL DEFAULT '',
++  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
++  UNIQUE KEY uniq_news_source_url (url(191)),
++  INDEX idx_news_source_area (area, enabled)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
++CREATE TABLE IF NOT EXISTS news_feed_items (
++  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
++  source_id INT UNSIGNED NULL,
++  area VARCHAR(40) NOT NULL DEFAULT 'tamilnadu',
++  title VARCHAR(500) NOT NULL,
++  link VARCHAR(1000) NOT NULL,
++  link_hash CHAR(64) NOT NULL,
++  title_hash CHAR(64) NOT NULL,
++  source_name VARCHAR(190) NOT NULL DEFAULT '',
++  snippet TEXT,
++  published_at DATETIME NULL,
++  fetched_at DATETIME NULL,
++  visible TINYINT(1) NOT NULL DEFAULT 1,
++  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
++  UNIQUE KEY uniq_news_link (link_hash),
++  UNIQUE KEY uniq_news_area_title (area, title_hash),
++  INDEX idx_news_area_pub (area, visible, published_at),
++  INDEX idx_news_pub (visible, published_at)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — குத்தாலம்','https://news.google.com/rss/search?q=%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%B2%E0%AE%AE%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','kuthalam','ta',1,1) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — மயிலாடுதுறை','https://news.google.com/rss/search?q=%E0%AE%AE%E0%AE%AF%E0%AE%BF%E0%AE%B2%E0%AE%BE%E0%AE%9F%E0%AF%81%E0%AE%A4%E0%AF%81%E0%AE%B1%E0%AF%88&hl=ta&gl=IN&ceid=IN:ta','mayiladuthurai','ta',1,2) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — தஞ்சாவூர்','https://news.google.com/rss/search?q=%E0%AE%A4%E0%AE%9E%E0%AF%8D%E0%AE%9A%E0%AE%BE%E0%AE%B5%E0%AF%82%E0%AE%B0%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','thanjavur','ta',1,3) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — நாகப்பட்டினம்','https://news.google.com/rss/search?q=%E0%AE%A8%E0%AE%BE%E0%AE%95%E0%AE%AA%E0%AF%8D%E0%AE%AA%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AE%BF%E0%AE%A9%E0%AE%AE%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','nagapattinam','ta',1,4) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — திருவாரூர்','https://news.google.com/rss/search?q=%E0%AE%A4%E0%AE%BF%E0%AE%B0%E0%AF%81%E0%AE%B5%E0%AE%BE%E0%AE%B0%E0%AF%82%E0%AE%B0%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','thiruvarur','ta',1,5) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — காரைக்கால்','https://news.google.com/rss/search?q=%E0%AE%95%E0%AE%BE%E0%AE%B0%E0%AF%88%E0%AE%95%E0%AF%8D%E0%AE%95%E0%AE%BE%E0%AE%B2%E0%AF%8D&hl=ta&gl=IN&ceid=IN:ta','karaikal','ta',1,6) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Google News — தமிழ்நாடு','https://news.google.com/rss/search?q=%E0%AE%A4%E0%AE%AE%E0%AE%BF%E0%AE%B4%E0%AF%8D%E0%AE%A8%E0%AE%BE%E0%AE%9F%E0%AF%81&hl=ta&gl=IN&ceid=IN:ta','tamilnadu','ta',1,7) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('Oneindia Tamil','https://tamil.oneindia.com/rss/tamil-fb.xml','tamilnadu','ta',1,8) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES ('ABP Nadu (ABP Live Tamil)','https://tamil.abplive.com/home/feed','tamilnadu','ta',1,9) ON DUPLICATE KEY UPDATE name=VALUES(name), area=VALUES(area), sort_order=VALUES(sort_order);
++INSERT INTO settings (setting_key,setting_value) VALUES ('news_per_page','30') ON DUPLICATE KEY UPDATE setting_value=IF(setting_value='',VALUES(setting_value),setting_value);
++INSERT INTO settings (setting_key,setting_value) VALUES ('news_home_count','6') ON DUPLICATE KEY UPDATE setting_value=IF(setting_value='',VALUES(setting_value),setting_value);
++INSERT INTO settings (setting_key,setting_value) VALUES ('news_last_refresh','') ON DUPLICATE KEY UPDATE setting_value=IF(setting_value='',VALUES(setting_value),setting_value);
++INSERT INTO settings (setting_key,setting_value) VALUES ('news_last_status','') ON DUPLICATE KEY UPDATE setting_value=IF(setting_value='',VALUES(setting_value),setting_value);

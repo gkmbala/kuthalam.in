@@ -43,17 +43,6 @@ function lang(): string {
     }
     return (($_COOKIE['kuthalam_lang'] ?? 'en') === 'ta') ? 'ta' : 'en';
 }
-function render_language_prompt(): void {
-    if (isset($_COOKIE['kuthalam_lang']) || isset($_GET['lang'])) return;
-    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-    $path = is_string($path) ? $path : '/';
-    echo '<dialog id="languagePrompt" class="language-prompt"><div class="language-prompt-inner">';
-    echo '<strong>Choose language / மொழியை தேர்வு செய்யுங்கள்</strong>';
-    echo '<p>View this website in English or Tamil?</p>';
-    echo '<div class="language-actions"><a class="btn btn-gold" href="' . h($path) . '?lang=ta">தமிழ்</a>';
-    echo '<a class="btn btn-green" href="' . h($path) . '?lang=en">Continue in English</a></div></div></dialog>';
-    echo '<script>if(document.getElementById("languagePrompt"))document.getElementById("languagePrompt").showModal();</script>';
-}
 function is_https(): bool {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
@@ -200,4 +189,78 @@ function disclaimer_box(): string {
     $d = disclaimer_text();
     return '<aside class="disclaimer"><strong>' . h(t(['⚠️ முக்கிய குறிப்பு','⚠️ Important note'])) . '</strong><p>'
         . h(lang() === 'en' ? $d['en'] : $d['ta']) . '</p>' . official_links_html() . '</aside>';
+}
+
+/** ---- Free Tamil news feed display helpers ---- */
+function news_area_groups(): array {
+    return [
+        'kuthalam' => ['kuthalam'],
+        'nearby' => ['mayiladuthurai','thanjavur','nagapattinam','thiruvarur','karaikal'],
+        'tamilnadu' => ['tamilnadu'],
+    ];
+}
+function news_items_for(string $group, int $limit = 30, int $offset = 0): array {
+    $groups = news_area_groups();
+    $areas = $groups[$group] ?? $groups['kuthalam'];
+    try {
+        $in = implode(',', array_fill(0, count($areas), '?'));
+        $st = db()->prepare("SELECT * FROM news_feed_items WHERE visible=1 AND area IN ($in) ORDER BY published_at DESC, id DESC LIMIT " . (int)$limit . ' OFFSET ' . (int)$offset);
+        $st->execute($areas);
+        return $st->fetchAll();
+    } catch (Throwable $e) { return []; }
+}
+function news_count_for(string $group): int {
+    $groups = news_area_groups();
+    $areas = $groups[$group] ?? $groups['kuthalam'];
+    try {
+        $in = implode(',', array_fill(0, count($areas), '?'));
+        $st = db()->prepare("SELECT COUNT(*) FROM news_feed_items WHERE visible=1 AND area IN ($in)");
+        $st->execute($areas);
+        return (int)$st->fetchColumn();
+    } catch (Throwable $e) { return 0; }
+}
+function news_time_ago(?string $publishedAt): string {
+    if (!$publishedAt) return '';
+    $tz = new DateTimeZone('Asia/Kolkata');
+    try {
+        $dt = new DateTime($publishedAt, $tz);
+    } catch (Throwable $e) { return $publishedAt; }
+    $diff = time() - $dt->getTimestamp();
+    $ta = lang() === 'ta';
+    if ($diff < 3600) {
+        $m = max(1, (int)floor($diff / 60));
+        return $ta ? $m . ' நிமிடங்களுக்கு முன்' : $m . ' min ago';
+    }
+    if ($diff < 86400) {
+        $h = (int)floor($diff / 3600);
+        return $ta ? $h . ' மணி நேரத்திற்கு முன்' : $h . ' hours ago';
+    }
+    $d = (int)floor($diff / 86400);
+    if ($d < 7) return $ta ? $d . ' நாட்களுக்கு முன்' : $d . ' days ago';
+    return $dt->format('d M Y, h:i A') . ' IST';
+}
+function news_card(array $n): string {
+    $areaLabels = [
+        'kuthalam'=>['குத்தாலம்','Kuthalam'],'mayiladuthurai'=>['மயிலாடுதுறை','Mayiladuthurai'],
+        'thanjavur'=>['தஞ்சாவூர்','Thanjavur'],'nagapattinam'=>['நாகப்பட்டினம்','Nagapattinam'],
+        'thiruvarur'=>['திருவாரூர்','Thiruvarur'],'karaikal'=>['காரைக்கால்','Karaikal'],
+        'tamilnadu'=>['தமிழ்நாடு','Tamil Nadu'],
+    ];
+    $area = (string)($n['area'] ?? '');
+    $label = isset($areaLabels[$area]) ? (lang() === 'en' ? $areaLabels[$area][1] : $areaLabels[$area][0]) : $area;
+    $out = '<article class="card news-card"><span class="badge">📍 ' . h($label) . '</span> ';
+    if (!empty($n['source_name'])) $out .= '<span class="badge">' . h($n['source_name']) . '</span>';
+    $out .= '<h3><a href="' . h($n['link']) . '" target="_blank" rel="noopener">' . h($n['title']) . '</a></h3>';
+    if (!empty($n['snippet'])) $out .= '<p>' . h($n['snippet']) . '</p>';
+    $out .= '<div class="muted">🕐 ' . h(news_time_ago($n['published_at'] ?? null)) . '</div>';
+    $out .= '<p><a class="btn btn-white" href="' . h($n['link']) . '" target="_blank" rel="noopener">'
+        . h(t(['மூலத்தில் படிக்கவும்','Read at source'])) . ' ↗</a></p></article>';
+    return $out;
+}
+function news_disclaimer_box(): string {
+    return '<aside class="disclaimer"><strong>' . h(t(['📰 செய்தி குறிப்பு','📰 News note'])) . '</strong><p>'
+        . h(t([
+            'இந்தத் தலைப்புச் செய்திகள் வெளி செய்தி மூலங்களிலிருந்து (Google News மற்றும் தமிழ் செய்தி நிறுவனங்கள்) தானாகப் பெறப்படுகின்றன. முழு செய்தியையும் உறுதிப்படுத்த மூல இணையதளத்தில் படிக்கவும். Kuthalam.in இந்த செய்திகளை எழுதுவதில்லை.',
+            'These headlines are fetched automatically from external news sources (Google News and Tamil news publishers). Please read and verify the full story at the source website. Kuthalam.in does not write these news items.',
+        ])) . '</p></aside>';
 }

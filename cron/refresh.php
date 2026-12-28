@@ -47,5 +47,19 @@ if ($goldUrl !== '' && preg_match('#^https://#', $goldUrl)) {
 // No free official timetable API exists, so cron does not invent or scrape unstable times.
 set_setting('train_cron_last_run', date('c'));
 $results[] = 'trains: seeded timetable kept; live status via NTES links; edit times in Admin if railway changes them';
+// Free Tamil news feed refresh (hourly cron can run this file alone,
+// or cron/news-refresh.php separately). Skips cleanly before migration.
+try {
+    require dirname(__DIR__) . '/private/news-fetch.php';
+    if (news_tables_exist()) {
+        [$newsTotal, $newsLines] = news_refresh_all();
+        $results[] = 'news: ' . $newsTotal . ' headlines saved/updated';
+        foreach ($newsLines as $line) $results[] = 'news: ' . $line;
+    } else {
+        $results[] = 'news: tables not found yet, run private/migration-news-feed.sql';
+    }
+} catch (Throwable $e) {
+    $results[] = 'news: refresh failed - ' . $e->getMessage();
+}
 cache_set('refresh_log', implode("\n", $results) . "\n" . date('c'));
 echo implode("\n", $results) . "\n";

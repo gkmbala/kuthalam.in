@@ -43,10 +43,13 @@ a{color:#9a3412;text-decoration:none}a:hover{text-decoration:underline}
 header.site{position:sticky;top:0;z-index:50;background:rgba(255,250,240,.97);border-bottom:2px solid #f0d9a8;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{font-size:22px;font-weight:900;color:#7c2d12}.logo small{display:block;font-size:11px;font-weight:600;color:#b45309}
 .langswitch{margin-left:auto}.langswitch a{padding:6px 12px;border:1px solid #f0d9a8;border-radius:999px;background:#fff;font-weight:700}.langswitch a.on{background:#f59e0b;color:#fff}
-.language-prompt{width:min(420px,calc(100% - 28px));border:1px solid #f0d9a8;border-radius:18px;padding:0;color:#431407;box-shadow:0 16px 50px rgba(124,45,18,.24)}
-.language-prompt::backdrop{background:rgba(67,20,7,.32)}
-.language-prompt-inner{padding:18px;background:#fffaf0}.language-prompt strong{display:block;color:#7c2d12;font-size:17px}.language-prompt p{margin:6px 0 14px;font-size:14px}
-.language-actions{display:flex;gap:8px;flex-wrap:wrap}.language-actions a{text-align:center}
+.language-prompt{width:min(390px,calc(100% - 28px));border:1px solid #e8d4af;border-radius:16px;padding:0;color:#431407;box-shadow:0 12px 40px rgba(67,20,7,.2)}
+.language-prompt::backdrop{background:rgba(67,20,7,.3)}
+.language-prompt-inner{padding:18px;background:#fffaf0;border-radius:inherit}
+.language-prompt strong{display:block;color:#7c2d12;font-size:17px}
+.language-prompt p{margin:5px 0 14px;color:#765c49;font-size:14px}
+.language-prompt-actions{display:flex;gap:8px;flex-wrap:wrap}
+.language-prompt-actions a{flex:1;text-align:center;white-space:nowrap}
 nav.main{display:flex;gap:6px;flex-wrap:wrap;width:100%}
 nav.main details{position:relative}nav.main summary{cursor:pointer;list-style:none;padding:8px 13px;border-radius:999px;background:#fff;border:1px solid #f0d9a8;font-weight:800;font-size:14px}
 nav.main .drop{position:absolute;left:0;top:110%;background:#fff;border:1px solid #f0d9a8;border-radius:14px;box-shadow:0 10px 30px rgba(124,45,18,.15);padding:8px;min-width:230px;z-index:60}
@@ -64,14 +67,20 @@ main{max-width:1120px;margin:0 auto;padding:16px 14px 96px}
 .card{background:#fff;border:1px solid #f3e2bb;border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(124,45,18,.06)}
 .card h3{margin:4px 0 6px;font-size:17px}.muted{color:#92600f;font-size:13px}.badge{display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800}
 .badge-paid{background:#be185d;color:#fff}
-.listing-card{position:relative;display:flex;flex-direction:column;gap:10px;border-top:3px solid #f59e0b;border-radius:14px;overflow:hidden}
-.listing-heading{display:flex;align-items:flex-start;gap:10px}.listing-icon{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#fff3d6,#fde68a);font-size:21px;box-shadow:inset 0 0 0 1px #f7dda2}
-.listing-heading-text{min-width:0;flex:1}.listing-category{display:block;margin-bottom:2px;color:#b45309;font-size:11px;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
-.listing-heading h3{margin:0;color:#431407;line-height:1.25}.listing-badges{display:flex;gap:4px;align-items:flex-start}
-.listing-description{margin:0;color:#6b442f;font-size:14px;line-height:1.5}.listing-details{display:grid;gap:7px;border-top:1px solid #f3e2bb;padding-top:9px}
-.listing-meta{display:grid;grid-template-columns:22px 1fr;align-items:start;gap:5px;color:#7c5a40;font-size:13px}.listing-meta>span:first-child{width:22px;text-align:center}
-.listing-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}.listing-action{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #f0d9a8;border-radius:999px;background:#fffaf0;color:#7c2d12;font-size:13px;font-weight:800}
-.listing-action-call{background:#16a34a;border-color:#16a34a;color:#fff}.listing-action-whatsapp{background:#effaf2;border-color:#86efac;color:#166534}
+.listing-card{display:flex;flex-direction:column;gap:10px;border:1px solid #e8d4af;border-top:3px solid #f59e0b;border-radius:15px;box-shadow:0 3px 12px rgba(124,45,18,.08)}
+.listing-heading{display:flex;align-items:flex-start;gap:10px}
+.listing-icon{flex:0 0 42px;height:42px;display:grid;place-items:center;border:1px solid #f1d89e;border-radius:13px;background:linear-gradient(135deg,#fff7e6,#fde7b0);font-size:21px}
+.listing-title{flex:1;min-width:0}.listing-category{display:block;color:#a16207;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+.listing-title h3{margin:1px 0 0;color:#431407;line-height:1.3;overflow-wrap:anywhere}
+.listing-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.listing-description{margin:0;color:#624638;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.listing-details{display:grid;gap:7px;border-top:1px solid #f1e4ce;padding-top:9px}
+.listing-detail{display:grid;grid-template-columns:22px minmax(0,1fr);gap:5px;color:#765c49;font-size:13px;overflow-wrap:anywhere}
+.listing-detail span:first-child{text-align:center}
+.listing-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
+.listing-action{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:8px 11px;border:1px solid #e8d4af;border-radius:999px;background:#fffaf0;color:#7c2d12;font-size:13px;font-weight:800;overflow-wrap:anywhere}
+.listing-action-call{border-color:#16a34a;background:#16a34a;color:#fff}
+.listing-action-whatsapp{border-color:#86efac;background:#effaf2;color:#166534}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
 .tile{background:#fff;border:1px solid #f3e2bb;border-radius:16px;padding:16px 10px;text-align:center;font-weight:800;color:#431407}.tile span{font-size:26px;display:block}
 h2.sec{color:#7c2d12;margin:26px 0 6px;font-size:24px}
@@ -91,6 +100,7 @@ footer.site .cols{max-width:1120px;margin:0 auto;display:flex;gap:26px;flex-wrap
 .live-strip{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.live-card{background:#fff;border:1px solid #f3e2bb;border-radius:14px;padding:10px 14px;font-weight:700}
 .empty{background:#fff;border:1px dashed #e7c98a;border-radius:16px;padding:22px;text-align:center;color:#92600f}
 .hp{position:absolute;left:-9999px}
+.news-card h3 a{color:#431407}.news-card h3{line-height:1.4}
 CSS;
 }
 function nav_html(): string {
@@ -115,7 +125,25 @@ function nav_html(): string {
 function render_top(string $title, string $desc, string $canonicalPath): void {
     global $email, $facebook, $siteName;
     render_head($title, $desc, $canonicalPath);
-    render_language_prompt();
+    if (!isset($_COOKIE['kuthalam_lang']) && !isset($_GET['lang'])) {
+        $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+        $path = parse_url($requestUri, PHP_URL_PATH);
+        $path = is_string($path) && $path !== '' ? $path : '/';
+        $query = [];
+        parse_str((string)(parse_url($requestUri, PHP_URL_QUERY) ?? ''), $query);
+        unset($query['lang']);
+        $languageUrl = static function (string $language) use ($path, $query): string {
+            $params = $query;
+            $params['lang'] = $language;
+            return $path . '?' . http_build_query($params);
+        };
+        echo '<dialog class="language-prompt" id="languagePrompt" aria-labelledby="languagePromptTitle"><div class="language-prompt-inner">';
+        echo '<strong id="languagePromptTitle">Choose your language / மொழியைத் தேர்வு செய்யுங்கள்</strong>';
+        echo '<p>Continue in English or view in Tamil?</p><div class="language-prompt-actions">';
+        echo '<a class="btn btn-gold" href="' . h($languageUrl('ta')) . '">தமிழ்</a>';
+        echo '<a class="btn btn-green" href="' . h($languageUrl('en')) . '">Continue in English</a>';
+        echo '</div></div></dialog><script>document.getElementById("languagePrompt").showModal();</script>';
+    }
     $ann = lang() === 'en' ? setting('announcement') : setting('announcementTa', setting('announcement'));
     echo '<div class="topbar"><span>' . h($ann) . '</span><span>✉️ <a href="mailto:' . h($email) . '">' . h($email) . '</a></span></div>';
     echo '<header class="site"><a class="logo" href="/">🛕 ' . h($siteName) . '<small>' . h(lang() === 'en' ? setting('tagline') : setting('taglineTa', setting('tagline'))) . '</small></a>';
@@ -141,8 +169,9 @@ function item_card(array $i): string {
     $body = field($i, 'body', 'body_ta');
     $category = (string)($i['category'] ?? '');
     $cats = categories();
+    $kind = (string)($i['kind'] ?? 'listing');
     $kindIcons = ['listing'=>'📋','temple'=>'🛕','news'=>'📰','event'=>'📅','offer'=>'🎉','emergency'=>'🚨'];
-    $kindNames = [
+    $kindLabels = [
         'listing'=>t(['பட்டியல்','Listing']),
         'temple'=>t(['கோயில்','Temple']),
         'news'=>t(['செய்தி','News']),
@@ -150,13 +179,13 @@ function item_card(array $i): string {
         'offer'=>t(['சலுகை','Offer']),
         'emergency'=>t(['அவசரம்','Emergency']),
     ];
-    $kind = (string)($i['kind'] ?? 'listing');
-    $categoryIcon = $cats[$category][2] ?? ($kindIcons[$kind] ?? '📋');
-    $categoryName = isset($cats[$category]) ? (lang() === 'en' ? $cats[$category][1] : $cats[$category][0]) : ($kindNames[$kind] ?? '');
-    $out = '<article class="card listing-card">';
-    $out .= '<div class="listing-heading"><span class="listing-icon" aria-hidden="true">' . h($categoryIcon) . '</span>';
-    $out .= '<div class="listing-heading-text">';
-    if ($categoryName !== '') $out .= '<span class="listing-category">' . h($categoryName) . '</span>';
+    $icon = $cats[$category][2] ?? ($kindIcons[$kind] ?? '📋');
+    $label = isset($cats[$category])
+        ? (lang() === 'en' ? $cats[$category][1] : $cats[$category][0])
+        : ($kindLabels[$kind] ?? '');
+    $out = '<article class="card listing-card"><div class="listing-heading">';
+    $out .= '<span class="listing-icon" aria-hidden="true">' . h($icon) . '</span><div class="listing-title">';
+    if ($label !== '') $out .= '<span class="listing-category">' . h($label) . '</span>';
     $out .= '<h3>' . h($title) . '</h3></div>';
     if (!empty($i['featured']) || ($i['contact_visibility'] ?? '') === 'paid') {
         $out .= '<div class="listing-badges">';
@@ -166,18 +195,17 @@ function item_card(array $i): string {
     }
     $out .= '</div>';
     if ($body !== '') $out .= '<p class="listing-description">' . nl2br(h($body)) . '</p>';
-    $meta = '';
+    $details = '';
     if (!empty($i['offer_text'])) {
-        $offerIcon = $category === 'nearby' ? '📍' : '🎯';
-        $meta .= '<div class="listing-meta"><span aria-hidden="true">' . $offerIcon . '</span><span>' . h($i['offer_text']) . '</span></div>';
+        $details .= '<div class="listing-detail"><span aria-hidden="true">' . ($category === 'nearby' || $category === 'tourist' ? '📍' : '✨') . '</span><span>' . h($i['offer_text']) . '</span></div>';
     }
-    if (!empty($i['address'])) $meta .= '<div class="listing-meta"><span aria-hidden="true">📍</span><span>' . h($i['address']) . '</span></div>';
-    if (!empty($i['timing'])) $meta .= '<div class="listing-meta"><span aria-hidden="true">🕐</span><span>' . h($i['timing']) . '</span></div>';
-    if (!empty($i['event_date'])) $meta .= '<div class="listing-meta"><span aria-hidden="true">📅</span><span>' . h($i['event_date']) . '</span></div>';
-    if ($meta !== '') $out .= '<div class="listing-details">' . $meta . '</div>';
+    if (!empty($i['address'])) $details .= '<div class="listing-detail"><span aria-hidden="true">📍</span><span>' . h($i['address']) . '</span></div>';
+    if (!empty($i['timing'])) $details .= '<div class="listing-detail"><span aria-hidden="true">🕒</span><span>' . h($i['timing']) . '</span></div>';
+    if (!empty($i['event_date'])) $details .= '<div class="listing-detail"><span aria-hidden="true">📅</span><span>' . h($i['event_date']) . '</span></div>';
+    if ($details !== '') $out .= '<div class="listing-details">' . $details . '</div>';
     $out .= '<div class="listing-actions">';
     if (!empty($i['contact_hidden'])) {
-        $out .= '<a class="listing-action" href="mailto:' . h($email) . '?subject=' . rawurlencode('Contact details: ' . $i['title']) . '"><span aria-hidden="true">✉️</span><span>' . h(t(['நிர்வாகியைத் தொடர்பு கொள்ளவும்','Contact Admin'])) . '</span></a>';
+        $out .= '<a class="listing-action listing-action-call" href="mailto:' . h($email) . '?subject=' . rawurlencode('Contact details: ' . $i['title']) . '"><span aria-hidden="true">✉️</span><span>' . h(t(['விவரங்களுக்கு நிர்வாகியைத் தொடர்பு கொள்ளவும்','Contact Admin for details'])) . '</span></a>';
     } else {
         if (!empty($i['phone'])) $out .= '<a class="listing-action listing-action-call" href="tel:' . h(preg_replace('/[^0-9+]/', '', $i['phone'])) . '"><span aria-hidden="true">📞</span><span>' . h($i['phone']) . '</span></a>';
         if (!empty($i['whatsapp'])) $out .= '<a class="listing-action listing-action-whatsapp" href="https://wa.me/' . h(preg_replace('/\D/', '', $i['whatsapp'])) . '" target="_blank" rel="noopener"><span aria-hidden="true">💬</span><span>WhatsApp</span></a>';
@@ -245,13 +273,10 @@ if ($page === 'contact' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ---------- PAGES ----------
 if ($page === 'home' || $page === '') {
-    render_top(page_title('Kuthalam (609801) - Local Information, Temples, Shops & Services','குத்தாலம் (609801) - உள்ளூர் தகவல், கோயில்கள், கடைகள் & சேவைகள்'),
-        page_title(
-            'Welcome to Kuthalam (609801), a beautiful town in Mayiladuthurai district, Tamil Nadu. Discover local temples, train and bus services, hospitals, pharmacies, shops, important contact numbers, and useful information in one place.',
-            'மயிலாடுதுறை மாவட்டத்தில் அமைந்துள்ள அழகிய ஊரான குத்தாலம் (609801) இணையதளத்திற்கு வரவேற்கிறோம். கோயில்கள், ரயில் மற்றும் பேருந்து வசதிகள், மருத்துவமனைகள், மருந்தகங்கள், உள்ளூர் கடைகள், முக்கிய தொலைபேசி எண்கள் மற்றும் பயனுள்ள தகவல்கள் அனைத்தையும் ஒரே இடத்தில் காணலாம்.'
-        ), '/');
-    $heroTitle = lang() === 'en' ? setting('heroTitle', 'Kuthalam – Your Town, Your Information!') : setting('heroTitleTa', 'குத்தாலம் – நம்ம ஊர், நம்ம தகவல்கள்!');
-    $heroSub = lang() === 'en' ? setting('heroSubtitle', 'Welcome to Kuthalam (609801), a beautiful town in Mayiladuthurai district, Tamil Nadu. Discover local temples, train and bus services, hospitals, pharmacies, shops, important contact numbers, and useful information in one place.') : setting('heroSubtitleTa', 'குத்தாலம் (609801), மயிலாடுதுறை மாவட்டத்தில் அமைந்துள்ள அழகிய ஊர். நம்ம ஊரின் கோயில்கள், ரயில் மற்றும் பேருந்து வசதிகள், மருத்துவமனைகள், மருந்தகங்கள், உள்ளூர் கடைகள், முக்கிய தொலைபேசி எண்கள் மற்றும் பயனுள்ள தகவல்கள் அனைத்தையும் ஒரே இடத்தில் தெரிந்துகொள்ளலாம்.');
+    render_top(page_title('Kuthalam — Temple Town on the Kaveri','குத்தாலம் — காவிரிக் கரை கோயில் நகரம்'),
+        'Kuthalam 609801 local information: temples, Navagraha, train, bus, hospital, medical, shops, emergency numbers. Tamil and English.', '/');
+    $heroTitle = lang() === 'en' ? setting('heroTitle') : setting('heroTitleTa', setting('heroTitle'));
+    $heroSub = lang() === 'en' ? setting('heroSubtitle') : setting('heroSubtitleTa', setting('heroSubtitle'));
     $heroImg = setting('heroImage', 'assets/temple-hero.jpg');
     if (strpos($heroImg, 'builtin:') === 0) $heroImg = 'assets/temple-hero.jpg';
     echo '<section class="hero"><div><div class="muted">🛕 KUTHALAM.IN · குத்தாலம் · 609801</div>';
@@ -284,8 +309,17 @@ if ($page === 'home' || $page === '') {
         }
         echo '</div>';
     }
+    $homeNewsCount = max(1, min(12, (int)setting('news_home_count', '6')));
+    $dailyNews = array_merge(news_items_for('kuthalam', $homeNewsCount), news_items_for('nearby', $homeNewsCount));
+    usort($dailyNews, function ($a, $b) { return strcmp((string)$b['published_at'], (string)$a['published_at']); });
+    $dailyNews = array_slice($dailyNews, 0, $homeNewsCount);
+    if ($dailyNews) {
+        echo '<h2 class="sec">📰 ' . h(t(['இன்றைய செய்திகள் — குத்தாலம் & அருகில்','Daily News — Kuthalam & Nearby'])) . '</h2><div class="grid">';
+        foreach ($dailyNews as $n) echo news_card($n);
+        echo '</div><p><a class="btn btn-gold" href="/news">' . h(t(['அனைத்து செய்திகளும்','All News'])) . ' →</a></p>';
+    }
     $news = get_items('kind="news"', [], 'id DESC', 3);
-    if ($news) { echo '<h2 class="sec">📰 ' . h(t(['சமீபத்திய செய்திகள்','Latest News'])) . '</h2>' . items_grid($news); }
+    if ($news) { echo '<h2 class="sec">📣 ' . h(t(['உள்ளூர் அறிவிப்புகள்','Local Announcements'])) . '</h2>' . items_grid($news); }
     $events = get_items('kind="event"', [], 'sort_order ASC, id ASC', 3);
     if ($events) { echo '<h2 class="sec">📅 ' . h(t(['நிகழ்வுகள் & திருவிழாக்கள்','Events & Festivals'])) . '</h2>' . items_grid($events); }
     echo disclaimer_box();
@@ -382,9 +416,48 @@ if ($page === 'nearby') {
     render_bottom(); exit;
 }
 
-if (in_array($page, ['news','events','offers','emergency'], true)) {
+if ($page === 'news') {
+    $tab = $_GET['area'] ?? 'kuthalam';
+    if (!in_array($tab, ['kuthalam','nearby','tamilnadu','local'], true)) $tab = 'kuthalam';
+    render_top(page_title('Daily Tamil News — Kuthalam, Nearby Districts & Tamil Nadu','தினசரி தமிழ் செய்திகள் — குத்தாலம், அருகில் மாவட்டங்கள் & தமிழ்நாடு'),
+        'Daily Tamil news headlines for Kuthalam, Mayiladuthurai, Thanjavur, Nagapattinam, Thiruvarur, Karaikal and Tamil Nadu. Read full stories at the source.', '/news');
+    echo '<h1>📰 ' . h(t(['தினசரி தமிழ் செய்திகள்','Daily Tamil News'])) . '</h1>';
+    $lastRefresh = setting('news_last_refresh');
+    if ($lastRefresh) echo '<p class="muted">' . h(t(['கடைசியாகப் புதுப்பிக்கப்பட்டது','Last updated'])) . ': ' . h($lastRefresh) . ' IST</p>';
+    $tabs = [
+        'kuthalam' => t(['குத்தாலம்','Kuthalam']),
+        'nearby' => t(['அருகில் மாவட்டங்கள்','Nearby Districts']),
+        'tamilnadu' => t(['தமிழ்நாடு','Tamil Nadu']),
+        'local' => t(['உள்ளூர் அறிவிப்புகள்','Local Admin News']),
+    ];
+    echo '<div class="tabs">';
+    foreach ($tabs as $k => $label) echo '<a class="' . ($tab === $k ? 'on' : '') . '" href="/news?area=' . h($k) . '">' . h($label) . '</a>';
+    echo '</div>';
+    if ($tab === 'local') {
+        echo items_grid(get_items('kind="news"', [], 'id DESC', 100));
+    } else {
+        $perPage = max(5, min(60, (int)setting('news_per_page', '30')));
+        $pg = max(1, (int)($_GET['pg'] ?? 1));
+        $totalNews = news_count_for($tab);
+        $items = news_items_for($tab, $perPage, ($pg - 1) * $perPage);
+        if (!$items) {
+            echo '<div class="empty">' . h(t(['செய்திகள் இன்னும் ஏற்றப்படவில்லை. நிர்வாகி: Admin → News Feed → Refresh Now அழுத்தவும், அல்லது cron இயங்கும் வரை காத்திருக்கவும்.','News has not loaded yet. Admin: press Admin → News Feed → Refresh Now, or wait for the hourly cron.'])) . '</div>';
+        } else {
+            echo '<div class="grid">';
+            foreach ($items as $n) echo news_card($n);
+            echo '</div>';
+            echo '<div class="tabs">';
+            if ($pg > 1) echo '<a href="/news?area=' . h($tab) . '&pg=' . ($pg - 1) . '">← ' . h(t(['முந்தைய','Previous'])) . '</a>';
+            if ($pg * $perPage < $totalNews) echo '<a href="/news?area=' . h($tab) . '&pg=' . ($pg + 1) . '">' . h(t(['அடுத்த','Next'])) . ' →</a>';
+            echo '</div>';
+        }
+        echo news_disclaimer_box();
+    }
+    render_bottom(); exit;
+}
+
+if (in_array($page, ['events','offers','emergency'], true)) {
     $map = [
-        'news'=>['kind="news"', page_title('News — Kuthalam','செய்திகள் — குத்தாலம்')],
         'events'=>['kind="event"', page_title('Events & Festivals — Kuthalam','நிகழ்வுகள் & திருவிழாக்கள் — குத்தாலம்')],
         'offers'=>['featured=1', page_title('Offers & Featured — Kuthalam','சலுகைகள் & சிறப்பு — குத்தாலம்')],
         'emergency'=>['kind="emergency" OR category="safety"', page_title('Emergency Numbers — Kuthalam','அவசர எண்கள் — குத்தாலம்')],

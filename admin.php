@@ -160,6 +160,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($form === 'enquiry_delete') {
             db()->prepare('DELETE FROM enquiries WHERE id=?')->execute([(int)$_POST['id']]);
             $msg = 'Enquiry deleted.';
+        } elseif (strpos($form, 'news_') === 0) {
+            require_once __DIR__ . '/private/news-fetch.php';
+            if (!news_tables_exist()) throw new RuntimeException('News tables not found. Run private/migration-news-feed.sql first (see PATCH-README).');
+            if ($form === 'news_source_save') {
+                $id = (int)($_POST['id'] ?? 0);
+                $name = trim((string)($_POST['name'] ?? ''));
+                $url = trim((string)($_POST['url'] ?? ''));
+                $area = trim((string)($_POST['area'] ?? 'tamilnadu'));
+                if (!isset(news_areas()[$area])) throw new RuntimeException('Choose a valid area.');
+                if ($name === '') throw new RuntimeException('Source name is required.');
+                [$urlOk, $urlErr] = news_validate_feed_url($url);
+                if (!$urlOk) throw new RuntimeException($urlErr);
+                $enabled = isset($_POST['enabled']) ? 1 : 0;
+                $sort = (int)($_POST['sort_order'] ?? 0);
+                if ($id > 0) {
+                    db()->prepare('UPDATE news_sources SET name=?,url=?,area=?,enabled=?,sort_order=? WHERE id=?')
+                        ->execute([$name,$url,$area,$enabled,$sort,$id]);
+                    audit('news_source_update', (string)$id);
+                } else {
+                    db()->prepare('INSERT INTO news_sources (name,url,area,language,enabled,sort_order) VALUES (?,?,?,?,?,?)')
+                        ->execute([$name,$url,$area,'ta',$enabled,$sort]);
+                    audit('news_source_create', $name);
+                }
+                $msg = 'News source saved.';
+            } elseif ($form === 'news_source_delete') {
+                db()->prepare('DELETE FROM news_sources WHERE id=?')->execute([(int)$_POST['id']]);
+                audit('news_source_delete', (string)$_POST['id']);
+                $msg = 'News source deleted.';
+            } elseif ($form === 'news_source_toggle') {
+                db()->prepare('UPDATE news_sources SET enabled=1-enabled WHERE id=?')->execute([(int)$_POST['id']]);
+                $msg = 'News source updated.';
+            } elseif ($form === 'news_refresh_now') {
+                [$total, $lines] = news_refresh_all();
+                audit('news_refresh_now', $total . ' headlines');
+                $msg = 'News refreshed: ' . $total . ' headlines saved/updated. ' . implode(' | ', $lines);
+            } elseif ($form === 'news_item_hide') {
+                db()->prepare('UPDATE news_feed_items SET visible=1-visible WHERE id=?')->execute([(int)$_POST['id']]);
+                $msg = 'Headline visibility updated.';
+            } elseif ($form === 'news_item_delete') {
+                db()->prepare('DELETE FROM news_feed_items WHERE id=?')->execute([(int)$_POST['id']]);
+                $msg = 'Headline deleted.';
+            } elseif ($form === 'news_settings_save') {
+                set_setting('news_per_page', (string)max(5, min(60, (int)($_POST['news_per_page'] ?? 30))));
+                set_setting('news_home_count', (string)max(1, min(12, (int)($_POST['news_home_count'] ?? 6))));
+                audit('news_settings_save');
+                $msg = 'News settings saved.';
+            }
         } elseif ($form === 'password_change') {
             $new = (string)($_POST['new_password'] ?? '');
             if (strlen($new) < 10) throw new RuntimeException('Password must be at least 10 characters.');
@@ -176,7 +223,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ---------- UI ----------
 admin_head('Admin');
 echo '<h1>🛕 Kuthalam.in Admin</h1><p>Welcome, ' . h($_SESSION['admin_name'] ?? 'Admin') . ' · <a href="/">View website</a> · <a href="/admin?action=logout">Logout</a></p>';
-$tabs = ['dashboard'=>'Dashboard','items'=>'Content / Listings','paid'=>'💰 Paid / Contact','settings'=>'Site Settings','legal'=>'About / Terms / Privacy','gallery'=>'Hero & Gallery','enquiries'=>'Enquiries','security'=>'🔒 Security'];
+$tabs = ['dashboard'=>'Dashboard','items'=>'Content / Listings','paid'=>'💰 Paid / Contact','settings'=>'Site Settings','legal'=>'About / Terms / Privacy','gallery'=>'Hero & Gallery','enquiries'=>'Enquiries','newsfeed'=>'📰 News Feed','security'=>'🔒 Security'];
 echo '<div class="tabs">';
 foreach ($tabs as $k => $label) echo '<a href="/admin?tab=' . h($k) . '">' . h($label) . '</a>';
 echo '</div>';
@@ -189,6 +236,10 @@ if ($tab === 'dashboard') {
     }
     echo '<div class="grid">';
     foreach ($counts as $k => $v) echo '<div class="card"><h2>' . h($v) . '</h2><p>' . h(ucfirst($k)) . '</p></div>';
+    try {
+        $newsCount = (int)db()->query('SELECT COUNT(*) FROM news_feed_items WHERE visible=1')->fetchColumn();
+        echo '<div class="card"><h2>' . h($newsCount) . '</h2><p>News headlines (visible)</p></div>';
+    } catch (Throwable $e) {}
     echo '</div><div class="card"><h2>Quick help</h2><p>Admin URL is <strong>/admin</strong> only — no public menu link. Contact is email-only (' . h(setting('email','info@kuthalam.in')) . ') until you change Site Settings. Commercial contact visibility is in 💰 Paid / Contact.</p></div>';
 }
 
@@ -332,6 +383,72 @@ if ($tab === 'enquiries') {
         echo '</td></tr>';
     }
     echo '</table></div>';
+}
+
+if ($tab === 'newsfeed') {
+    require_once __DIR__ . '/private/news-fetch.php';
+    echo '<div class="card"><h2>📰 News Feed — Free Tamil Daily News</h2>';
+    if (!news_tables_exist()) {
+        echo '<div class="err">News tables not found. Run <code>private/migration-news-feed.sql</code> in phpMyAdmin / MySQL first (see PATCH-README), then come back here.</div></div>';
+    } else {
+        echo '<p>Headlines are fetched free from Google News Tamil search feeds (Kuthalam, nearby districts, Tamil Nadu) and verified Tamil publisher RSS. Only headline, source, time and link are stored — full stories stay at the source.</p>';
+        echo '<p><strong>Last refresh:</strong> ' . h(setting('news_last_refresh', 'Never')) . ' IST</p>';
+        if (setting('news_last_status') !== '') echo '<pre style="white-space:pre-wrap;background:#fffaf0;border:1px solid #f3e2bb;border-radius:12px;padding:12px">' . h(setting('news_last_status')) . '</pre>';
+        echo '<form method="post">' . csrf_field() . '<input type="hidden" name="form" value="news_refresh_now"><button class="btn btn-green">🔄 Refresh News Now</button></form>';
+        echo '<p>Cron (hourly, cPanel): <code>/usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/news-refresh.php</code></p>';
+        echo '<div class="grid">';
+        foreach (news_areas() as $slug => $a) {
+            $st = db()->prepare('SELECT COUNT(*) FROM news_feed_items WHERE visible=1 AND area=?');
+            $st->execute([$slug]);
+            echo '<div class="card"><h2>' . (int)$st->fetchColumn() . '</h2><p>' . h($a[0] . ' · ' . $a[1]) . '</p></div>';
+        }
+        echo '</div></div>';
+
+        $editSource = null;
+        $editSourceId = (int)($_GET['edit_source'] ?? 0);
+        if ($editSourceId > 0) {
+            $st = db()->prepare('SELECT * FROM news_sources WHERE id=?'); $st->execute([$editSourceId]);
+            $editSource = $st->fetch() ?: null;
+        }
+        echo '<div class="card"><h2>' . ($editSource ? 'Edit news source #' . (int)$editSource['id'] : 'Add news source') . '</h2>';
+        echo '<form method="post">' . csrf_field() . '<input type="hidden" name="form" value="news_source_save"><input type="hidden" name="id" value="' . (int)($editSource['id'] ?? 0) . '">';
+        echo '<label>Source name<input name="name" required value="' . h($editSource['name'] ?? '') . '" placeholder="Google News — குத்தாலம்"></label>';
+        echo '<label>Feed URL (RSS)<input name="url" required value="' . h($editSource['url'] ?? '') . '" placeholder="https://news.google.com/rss/search?q=...&hl=ta&gl=IN&ceid=IN:ta"></label>';
+        echo '<div class="grid"><div><label>Area / Keyword group<select name="area">';
+        foreach (news_areas() as $slug => $a) {
+            echo '<option value="' . h($slug) . '" ' . (($editSource['area'] ?? 'kuthalam') === $slug ? 'selected' : '') . '>' . h($a[0] . ' · ' . $a[1]) . '</option>';
+        }
+        echo '</select></label></div><div><label>Sort order<input type="number" name="sort_order" value="' . h($editSource['sort_order'] ?? 0) . '"></label></div></div>';
+        echo '<label><input type="checkbox" name="enabled" style="width:auto" ' . (($editSource['enabled'] ?? 1) ? 'checked' : '') . '> Enabled</label><br><br>';
+        echo '<button class="btn btn-green">Save Source</button> <a class="btn btn-white" href="/admin?tab=newsfeed">New / Clear</a></form></div>';
+
+        echo '<div class="card"><h2>News sources</h2><div style="overflow-x:auto"><table><tr><th>Name</th><th>Area</th><th>Enabled</th><th>Last fetch / status</th><th></th></tr>';
+        foreach (db()->query('SELECT * FROM news_sources ORDER BY sort_order ASC, id ASC') as $src) {
+            echo '<tr><td><strong>' . h($src['name']) . '</strong><br><small>' . h($src['url']) . '</small></td><td>' . h($src['area']) . '</td><td>' . ($src['enabled'] ? 'Yes' : 'No') . '</td>';
+            echo '<td>' . h($src['last_fetched_at'] ?? '') . '<br><small>' . h($src['last_status']) . '</small></td><td>';
+            echo '<a href="/admin?tab=newsfeed&edit_source=' . (int)$src['id'] . '">Edit</a> ';
+            echo '<form method="post" style="display:inline">' . csrf_field() . '<input type="hidden" name="form" value="news_source_toggle"><input type="hidden" name="id" value="' . (int)$src['id'] . '"><button class="btn btn-white" style="padding:5px 10px">' . ($src['enabled'] ? 'Disable' : 'Enable') . '</button></form> ';
+            echo '<form method="post" style="display:inline" onsubmit="return confirm(\'Delete this news source?\')">' . csrf_field() . '<input type="hidden" name="form" value="news_source_delete"><input type="hidden" name="id" value="' . (int)$src['id'] . '"><button class="btn btn-rose" style="padding:5px 10px">Delete</button></form>';
+            echo '</td></tr>';
+        }
+        echo '</table></div></div>';
+
+        echo '<div class="card"><h2>News display settings</h2><form method="post">' . csrf_field() . '<input type="hidden" name="form" value="news_settings_save">';
+        echo '<div class="grid"><div><label>Headlines per page (5–60)<input type="number" name="news_per_page" min="5" max="60" value="' . h(setting('news_per_page', '30')) . '"></label></div>';
+        echo '<div><label>Homepage daily news count (1–12)<input type="number" name="news_home_count" min="1" max="12" value="' . h(setting('news_home_count', '6')) . '"></label></div></div>';
+        echo '<button class="btn btn-green">Save News Settings</button></form></div>';
+
+        echo '<div class="card"><h2>Latest headlines</h2><div style="overflow-x:auto"><table><tr><th>Published (IST)</th><th>Area</th><th>Headline / Source</th><th>Visible</th><th></th></tr>';
+        foreach (db()->query('SELECT * FROM news_feed_items ORDER BY published_at DESC, id DESC LIMIT 60') as $n) {
+            echo '<tr><td>' . h($n['published_at']) . '</td><td>' . h($n['area']) . '</td>';
+            echo '<td><a href="' . h($n['link']) . '" target="_blank" rel="noopener">' . h($n['title']) . '</a><br><small>' . h($n['source_name']) . '</small></td>';
+            echo '<td>' . ($n['visible'] ? 'Yes' : 'Hidden') . '</td><td>';
+            echo '<form method="post" style="display:inline">' . csrf_field() . '<input type="hidden" name="form" value="news_item_hide"><input type="hidden" name="id" value="' . (int)$n['id'] . '"><button class="btn btn-white" style="padding:5px 10px">' . ($n['visible'] ? 'Hide' : 'Show') . '</button></form> ';
+            echo '<form method="post" style="display:inline" onsubmit="return confirm(\'Delete this headline?\')">' . csrf_field() . '<input type="hidden" name="form" value="news_item_delete"><input type="hidden" name="id" value="' . (int)$n['id'] . '"><button class="btn btn-rose" style="padding:5px 10px">Delete</button></form>';
+            echo '</td></tr>';
+        }
+        echo '</table></div></div>';
+    }
 }
 
 if ($tab === 'security') {

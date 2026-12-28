@@ -239,3 +239,24 @@ and `.env` from going to GitHub. `private/seed.sql` is committed on purpose
 (installer needs it, no secrets). Never overwrite `config.php`,
 `install.lock` or `uploads/` photos on the live server, and never re-upload
 `install.php` after first install.
+
+
+## Free Tamil daily news feed (செய்திகள்)
+
+Daily Tamil headlines are fetched free from Google News Tamil search feeds
+(குத்தாலம், மயிலாடுதுறை, தஞ்சாவூர், நாகப்பட்டினம், திருவாரூர், காரைக்கால், தமிழ்நாடு)
+plus verified Tamil publisher RSS (Oneindia Tamil, ABP Nadu).
+Only headline, source, time and link are stored — full stories stay at the source.
+
+- News page: `/news` with tabs குத்தாலம் / அருகில் மாவட்டங்கள் / தமிழ்நாடு / Local Admin News.
+- Homepage shows a Daily News section (Kuthalam + nearby).
+- Admin → **📰 News Feed**: add/edit/enable/disable sources, Refresh Now,
+  hide/delete headlines, headlines-per-page and homepage count.
+- Existing installs: run `private/migration-news-feed.sql` once in phpMyAdmin
+  (safe to run again). Fresh installs get the tables from the installer seed.
+- Hourly cron (cPanel → Cron Jobs), either the combined refresh:
+  `0 * * * * /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/refresh.php >/dev/null 2>&1`
+  or news only:
+  `5 * * * * /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/cron/news-refresh.php >/dev/null 2>&1`
+- WSL test: `php cron/news-refresh.php` then open `http://localhost:8080/news`.
+- Headlines older than 90 days are pruned automatically (Kuthalam headlines are sparse).

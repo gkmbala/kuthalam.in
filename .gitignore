@@ -16,6 +16,7 @@ uploads/*
 # NOTE: private/seed.sql IS committed on purpose (installer needs it, no secrets in it).
 *.sql
 !private/seed.sql
+!private/migration-news-feed.sql
 *.sql.gz
 *.zip
 *.tar
